@@ -34,6 +34,14 @@ function copyRequiredAssetsFromManifest() {
     requiredAssetPaths.add(path.resolve(rootDir, iconPath));
   }
 
+  const uiIconPath = path.resolve(
+    rootDir,
+    'assets/ui-icons/settings_48dp_000000_FILL1_wght400_GRAD0_opsz48.png',
+  );
+  if (existsSync(uiIconPath)) {
+    requiredAssetPaths.add(uiIconPath);
+  }
+
   for (const sourcePath of requiredAssetPaths) {
     const sourceRelative = path.relative(rootDir, sourcePath);
     const targetPath = path.join(distDir, sourceRelative);
