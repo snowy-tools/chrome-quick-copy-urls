@@ -80,6 +80,7 @@ const elements = {
 	statusLabel: /** @type {HTMLElement|null} */ null,
 	detailControls: /** @type {HTMLElement|null} */ null,
 	modeButton: /** @type {HTMLButtonElement|null} */ null,
+	settingsButton: /** @type {HTMLButtonElement|null} */ null,
 	refreshButton: /** @type {HTMLButtonElement|null} */ null,
 	copyButton: /** @type {HTMLButtonElement|null} */ null,
 	sortButton: /** @type {HTMLButtonElement|null} */ null,
@@ -95,6 +96,7 @@ function bindDomElements() {
 	elements.statusLabel = /** @type {HTMLElement|null} */ document.getElementById("statusLabel");
 	elements.detailControls = /** @type {HTMLElement|null} */ document.getElementById("detailControls");
 	elements.modeButton = /** @type {HTMLButtonElement|null} */ document.getElementById("modeButton");
+	elements.settingsButton = /** @type {HTMLButtonElement|null} */ document.getElementById("settingsButton");
 	elements.refreshButton = /** @type {HTMLButtonElement|null} */ document.getElementById("refreshButton");
 	elements.copyButton = /** @type {HTMLButtonElement|null} */ document.getElementById("copyButton");
 	elements.sortButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortButton");
@@ -113,6 +115,8 @@ function bindDomElements() {
 		elements.copyButton.addEventListener("click", onCopyButtonClicked);
 	if (elements.modeButton)
 		elements.modeButton.addEventListener("click", onModeButtonToggled);
+	if (elements.settingsButton)
+		elements.settingsButton.addEventListener("click", onSettingsButtonClicked);
 	if (elements.sortButton)
 		elements.sortButton.addEventListener("click", onSortButtonClicked);
 	if (elements.reverseButton)
@@ -501,6 +505,15 @@ async function onModeButtonToggled() {
 	await chrome.storage.local.set({
 		displayMode: state.displayMode,
 	});
+}
+
+/**
+ * 設定ボタン押下時に拡張機能のオプション画面を開く。
+ *
+ * @returns {Promise<void>} 設定画面を開き終えたときに解決する Promise。
+ */
+async function onSettingsButtonClicked() {
+	await chrome.runtime.openOptionsPage();
 }
 
 /**

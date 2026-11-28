@@ -10,7 +10,10 @@
 	<main id="app">
 		<header class="header">
 			<p id="statusLabel" class="status" role="status" aria-live="polite">No URLs collected.</p>
-			<button id="modeButton" class="icon-button" type="button" title="Switch to detailed view" aria-label="Switch display mode" aria-expanded="false">▼</button>
+			<div class="header-actions">
+				<button id="settingsButton" class="icon-button" type="button" title="Open settings" aria-label="Open settings">&#9881;</button>
+				<button id="modeButton" class="icon-button" type="button" title="Switch to detailed view" aria-label="Switch display mode" aria-expanded="false">&#9660;</button>
+			</div>
 		</header>
 
 		<textarea id="urlList" spellcheck="false" aria-label="Collected URLs"></textarea>
