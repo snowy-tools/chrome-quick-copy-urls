@@ -9,6 +9,8 @@
 		.setting-group { margin-bottom: 15px; }
 		label { display: block; margin-bottom: 5px; font-weight: bold; }
 		select { padding: 5px; font-size: 14px; }
+		input[type="number"] { width: 100px; padding: 5px; font-size: 14px; }
+		.help-text { margin-top: 5px; color: #5f6368; font-size: 12px; }
 	</style>
 </head>
 <body>
@@ -22,6 +24,11 @@
 			<option value="all">All Tabs</option>
 			<option value="last">Same as Last Time</option>
 		</select>
+	</div>
+	<div class="setting-group">
+		<label for="compactTextareaHeightLines">Text Area Height in Compact Popup (lines)</label>
+		<input id="compactTextareaHeightLines" type="number" min="1" max="20" step="0.5" value="3.0">
+		<div class="help-text">Default: 3.0 lines</div>
 	</div>
 	<script src="options.js"></script>
 </body>

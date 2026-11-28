@@ -45,6 +45,7 @@ const state = {
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
 	decodeUrls: false,
+	compactTextareaHeightLines: 3.0,
 };
 
 const FILTER_CHECKBOX_NAMES = [
@@ -157,6 +158,7 @@ async function initialize() {
 	
 	const displayMode = data.displayMode;
 	state.displayMode = displayMode;
+	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -250,6 +252,7 @@ async function getStoredData() {
 		filterDuplicateUrls: true,
 		filterSpecialUrls: true,
 		decodeUrls: false,
+		compactTextareaHeightLines: 3.0,
 	});
 }
 
@@ -373,6 +376,18 @@ function applyDisplayMode(displayMode) {
 	const compact = displayMode === "compact";
 	
 	document.body.classList.toggle("compact", compact);
+
+	if (elements.urlList) {
+		if (compact) {
+			const heightLines = Math.min(20, Math.max(1, Number(state.compactTextareaHeightLines) || 3.0));
+			const height = `calc(${heightLines * 1.4}em + 20px)`;
+			elements.urlList.style.height = height;
+			elements.urlList.style.maxHeight = height;
+		} else {
+			elements.urlList.style.removeProperty("height");
+			elements.urlList.style.removeProperty("max-height");
+		}
+	}
 	
 	if (elements.modeButton) {
 		elements.modeButton.textContent = compact ? "▼" : "▲";
