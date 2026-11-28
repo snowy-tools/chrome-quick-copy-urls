@@ -44,6 +44,7 @@ const state = {
 	filterBlankUrls: true,
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
+	decodeUrls: false,
 };
 
 const FILTER_CHECKBOX_NAMES = [
@@ -55,18 +56,23 @@ const FILTER_CHECKBOX_NAMES = [
 /**
  * フィルタ設定を state に対して同期する。
  *
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean }} [filterOptions] 反映する設定。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean }} [filterOptions] 反映する設定。
  */
 function syncFilterState(filterOptions = {}) {
 	state.filterBlankUrls = filterOptions.filterBlankUrls ?? state.filterBlankUrls;
 	state.filterDuplicateUrls = filterOptions.filterDuplicateUrls ?? state.filterDuplicateUrls;
 	state.filterSpecialUrls = filterOptions.filterSpecialUrls ?? state.filterSpecialUrls;
+	state.decodeUrls = filterOptions.decodeUrls ?? state.decodeUrls;
 	
 	for (const name of FILTER_CHECKBOX_NAMES) {
 		const checkbox = document.querySelector(`input[name="${name}"]`);
 		if (checkbox)
 			checkbox.checked = state[name];
 	}
+
+	const decodeCheckbox = document.querySelector('input[name="decodeUrls"]');
+	if (decodeCheckbox)
+		decodeCheckbox.checked = state.decodeUrls;
 }
 
 /**
@@ -76,6 +82,7 @@ const elements = {
 	rangeSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	urlList: /** @type {HTMLTextAreaElement|null} */ null,
 	statusLabel: /** @type {HTMLElement|null} */ null,
 	detailControls: /** @type {HTMLElement|null} */ null,
@@ -92,6 +99,7 @@ function bindDomElements() {
 	elements.rangeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("rangeSelect");
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
+	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
 	elements.urlList = /** @type {HTMLTextAreaElement|null} */ document.getElementById("urlList");
 	elements.statusLabel = /** @type {HTMLElement|null} */ document.getElementById("statusLabel");
 	elements.detailControls = /** @type {HTMLElement|null} */ document.getElementById("detailControls");
@@ -109,6 +117,8 @@ function bindDomElements() {
 		elements.formatSelect.addEventListener("change", onFormatSelectChanged);
 	if (elements.filterSelect)
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
+	if (elements.decodeSelect)
+		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
 	if (elements.refreshButton)
 		elements.refreshButton.addEventListener("click", onRefreshButtonClicked);
 	if (elements.copyButton)
@@ -194,6 +204,7 @@ async function executeUrlCollection() {
 			filterBlankUrls: state.filterBlankUrls,
 			filterDuplicateUrls: state.filterDuplicateUrls,
 			filterSpecialUrls: state.filterSpecialUrls,
+			decodeUrls: state.decodeUrls,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
@@ -238,6 +249,7 @@ async function getStoredData() {
 		filterBlankUrls: true,
 		filterDuplicateUrls: true,
 		filterSpecialUrls: true,
+		decodeUrls: false,
 	});
 }
 
@@ -324,6 +336,7 @@ function reapplyFilterTabs() {
 		filterBlankUrls: state.filterBlankUrls,
 		filterDuplicateUrls: state.filterDuplicateUrls,
 		filterSpecialUrls: state.filterSpecialUrls,
+		decodeUrls: state.decodeUrls,
 	});
 	
 	state.filteredTabs = filteredTabs;
@@ -462,6 +475,25 @@ async function onFilterSelectChanged(event) {
 }
 
 /**
+ * URLデコード設定の選択が変わったときに state と storage を更新し、一覧を再生成する。
+ *
+ * @param {Event} event changeイベント。
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function onDecodeSelectChanged(event) {
+	if (event.target.name !== "decodeUrls")
+		return;
+
+	state.decodeUrls = event.target.checked;
+
+	await chrome.storage.local.set({
+		decodeUrls: state.decodeUrls,
+	});
+
+	reapplyFilterTabs();
+}
+
+/** 
  * 出力フォーマットの選択が変わったときに state と UI を更新する。
  *
  * @param {Event} event changeイベント。

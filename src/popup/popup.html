@@ -49,15 +49,21 @@
 						<label><input type="checkbox" name="filterSpecialUrls" checked> Remove special URLs</label>
 					</fieldset>
 				</div>
-				<fieldset id="formatSelect">
-					<legend>Format:</legend>
-					<label><input type="radio" name="format" value="url"><span class="label-text">URL</span></label>
-					<label><input type="radio" name="format" value="csv"><span class="label-text">CSV:<wbr>&nbsp;title,url</span></label>
-					<label><input type="radio" name="format" value="tsv"><span class="label-text">TSV:<wbr>&nbsp;title\turl\n</span></label>
-					<label><input type="radio" name="format" value="json"><span class="label-text">JSON:<wbr>&nbsp;[{"title":"...","url":"..."}]</span></label>
-					<label><input type="radio" name="format" value="html-link"><span class="label-text">HTML:<wbr>&nbsp;&lt;a&nbsp;href="url"&gt;title&lt;/a&gt;</span></label>
-					<label><input type="radio" name="format" value="markdown-link"><span class="label-text">Markdown:<wbr>&nbsp;[title](url)</span></label>
-				</fieldset>
+				<div class="toolbar-right">
+					<fieldset id="formatSelect">
+						<legend>Format:</legend>
+						<label><input type="radio" name="format" value="url"><span class="label-text">URL</span></label>
+						<label><input type="radio" name="format" value="csv"><span class="label-text">CSV:<wbr>&nbsp;title,url</span></label>
+						<label><input type="radio" name="format" value="tsv"><span class="label-text">TSV:<wbr>&nbsp;title\turl\n</span></label>
+						<label><input type="radio" name="format" value="json"><span class="label-text">JSON:<wbr>&nbsp;[{"title":"...","url":"..."}]</span></label>
+						<label><input type="radio" name="format" value="html-link"><span class="label-text">HTML:<wbr>&nbsp;&lt;a&nbsp;href="url"&gt;title&lt;/a&gt;</span></label>
+						<label><input type="radio" name="format" value="markdown-link"><span class="label-text">Markdown:<wbr>&nbsp;[title](url)</span></label>
+					</fieldset>
+					<fieldset id="decodeSelect">
+						<legend>Options:</legend>
+						<label><input type="checkbox" name="decodeUrls"> Decode URLs</label>
+					</fieldset>
+				</div>
 			</div>
 		</section>
 	</main>

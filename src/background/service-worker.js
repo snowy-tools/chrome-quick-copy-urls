@@ -29,6 +29,7 @@ import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js
  * @property {boolean} filterBlankUrls 空白URL除去の有無。
  * @property {boolean} filterDuplicateUrls 重複URL除去の有無。
  * @property {boolean} filterSpecialUrls 特殊URL除去の有無。
+ * @property {boolean} decodeUrls URLデコードの有無。
  * @property {CollectedTab[]} filteredTabs 出力対象となるタブ（フィルタ適用済み）。
  * @property {CollectedTab[]} collectedTabs 収集範囲に含まれるすべてのタブ（フィルタ未適用）。
  * @property {number} blankCount 収集範囲に含まれていた空文字列URLの件数。
@@ -65,6 +66,7 @@ const DEFAULT_PREFERENCES = {
 	filterBlankUrls: true,
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
+	decodeUrls: false,
 };
 
 /**
@@ -76,19 +78,21 @@ const DEFAULT_LAST_CONDITION = {
 	filterBlankUrls: true,
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
+	decodeUrls: false,
 };
 
 /**
  * 収集処理で扱うフィルタ設定を正規化する。
  *
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean }} [filterOptions] 入力されたフィルタ設定。
- * @returns {{ filterBlankUrls: boolean, filterDuplicateUrls: boolean, filterSpecialUrls: boolean }} 正規化済みのフィルタ設定。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean }} [filterOptions] 入力されたフィルタ設定。
+ * @returns {{ filterBlankUrls: boolean, filterDuplicateUrls: boolean, filterSpecialUrls: boolean, decodeUrls: boolean }} 正規化済みのフィルタ設定。
  */
 function normalizeFilterOptions(filterOptions = {}) {
 	return {
 		filterBlankUrls: filterOptions.filterBlankUrls ?? true,
 		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? true,
 		filterSpecialUrls: filterOptions.filterSpecialUrls ?? true,
+		decodeUrls: filterOptions.decodeUrls ?? false,
 	};
 }
 
@@ -218,6 +222,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterBlankUrls: message.filterBlankUrls,
 			filterDuplicateUrls: message.filterDuplicateUrls,
 			filterSpecialUrls: message.filterSpecialUrls,
+			decodeUrls: message.decodeUrls,
 		},
 	).then(sendResponse, (error) => {
 		sendResponse({
@@ -249,7 +254,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 		? "group"
 		: collectRange;
 	const filterSettings = normalizeFilterOptions(filterOptions);
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls } = filterSettings;
+	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
 	try {
 		if (typeof collectRange !== "string" || typeof format !== "string")
@@ -270,6 +275,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 			filterBlankUrls,
 			filterDuplicateUrls,
 			filterSpecialUrls,
+			decodeUrls,
 		});
 		const text = formatUrlList(data.filteredTabs, format);
 		
@@ -280,6 +286,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 			filterBlankUrls,
 			filterDuplicateUrls,
 			filterSpecialUrls,
+			decodeUrls,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
@@ -334,7 +341,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
  */
 async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 	const normalizedRange = collectRange === "same-group" ? "group" : collectRange;
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls } = normalizeFilterOptions(filterOptions);
+	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = normalizeFilterOptions(filterOptions);
 	let tabs;
 	let targetTab = null;
 	
@@ -402,6 +409,7 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 		filterBlankUrls,
 		filterDuplicateUrls,
 		filterSpecialUrls,
+		decodeUrls,
 	});
 	
 	const collectedTabs = tabs.map((tab) => ({

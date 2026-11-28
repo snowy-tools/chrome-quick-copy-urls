@@ -9,13 +9,14 @@
  * 収集されたタブ一覧から、空白URL除去や重複除去、特殊URL除外を適用した一覧を返す。
  *
  * @param {Array<{id?: number | null, title?: string, url?: string}>} tabs タブ一覧。
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean }} [options] 除去オプション。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean }} [options] 除去オプション。
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
 export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterBlankUrls = options.filterBlankUrls ?? true;
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? true;
 	const filterSpecialUrls = options.filterSpecialUrls ?? true;
+	const decodeUrls = options.decodeUrls ?? false;
 	const seenUrls = new Set();
 	
 	return tabs.reduce((result, tab) => {
@@ -31,7 +32,9 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		if (filterSpecialUrls && isSpecialUrl(trimmedUrl))
 			return result;
 		
-		const normalizedUrl = normalizeUrl(trimmedUrl) ?? trimmedUrl;
+		const normalizedUrl = decodeUrls
+			? safeDecodeUrl(normalizeUrl(trimmedUrl) ?? trimmedUrl)
+			: (normalizeUrl(trimmedUrl) ?? trimmedUrl);
 		
 		// 重複URLの判定（空文字列でない場合のみ重複判定を実施）
 		if (filterDuplicateUrls && normalizedUrl.length > 0) {
@@ -83,5 +86,19 @@ export function normalizeUrl(value) {
 		return url.href;
 	} catch (error) {
 		return null;
+	}
+}
+
+/**
+ * URLを安全にデコードする。壊れたパーセントエンコーディングでは元の文字列を保持する。
+ *
+ * @param {string} value デコード対象のURL。
+ * @returns {string} デコード済みURL。
+ */
+export function safeDecodeUrl(value) {
+	try {
+		return decodeURIComponent(String(value ?? ""));
+	} catch (error) {
+		return String(value ?? "");
 	}
 }
