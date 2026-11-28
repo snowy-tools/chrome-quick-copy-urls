@@ -38,7 +38,7 @@ const state = {
 	filteredTabs: [],
 	collectRange: "highlighted",
 	format: "url",
-	displayMode: "detail",
+	displayMode: "compact",
 	tabId: null,
 	blankCount: 0,
 	filterBlankUrls: true,
@@ -228,7 +228,7 @@ async function executeUrlCollection() {
  */
 async function getStoredData() {
 	return await chrome.storage.local.get({
-		displayMode: "detail",
+		displayMode: "compact",
 		format: "url",
 		collectRange: "highlighted",
 		filterBlankUrls: true,
