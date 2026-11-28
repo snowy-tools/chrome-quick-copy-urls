@@ -139,6 +139,10 @@ textarea {
 	overflow-x: auto;
 }
 
+body.compact textarea {
+	resize: none;
+}
+
 .actions-row {
 	display: flex;
 	justify-content: space-between;
@@ -222,12 +226,6 @@ button.primary {
 	100% {
 		background-color: transparent;
 	}
-}
-
-body.compact textarea {
-	height: 4.3em !important;
-	max-height: 4.3em !important;
-	resize: none;
 }
 
 body.compact #detailControls {
