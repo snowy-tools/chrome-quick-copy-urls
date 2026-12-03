@@ -1,6 +1,6 @@
 # Privacy Policy for Quick Copy URLs
 
-Last updated: 2026-10-26
+Last updated: 2026-12-03
 
 Quick Copy URLs processes information about open tabs locally on your device to display and copy URLs. **The extension does not transmit tab information or other user data over the internet or store it on external servers.**
 
@@ -33,7 +33,9 @@ The extension uses Chrome's local extension storage (`chrome.storage.local`) to 
 - Popup display mode
 - The action button's configured collection range
 - The most recently used collection range and output format
-- Whether blank, duplicate, and special URLs are filtered
+- Whether to filter blank, duplicate, and special URLs
+- Whether to decode URLs
+- The text area height used in compact popup mode
 
 These settings remain on your device and are not synced or shared with third parties. Tab titles, URLs, and generated collection results are not stored there. Uninstalling the extension removes its locally stored settings.
 

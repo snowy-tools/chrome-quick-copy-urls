@@ -25,11 +25,13 @@ The quick access to key features and a clean UI makes collecting tab information
 
 ● Optional URL filters: Exclude blank URLs, duplicates, and non-web URLs such as chrome://, about:, data:, and file:.
 
+● Optional URL decoding: Decode percent-encoded characters in collected URLs before copying.
+
 🚀 How to use
 
 ● Keyboard shortcut: Use the shortcut for the collection range you want. URLs are copied immediately.
 
-● Toolbar button: Click the extension icon to copy URLs using your saved settings and open the popup with the results.
+● Toolbar button: Click the extension icon to copy URLs from your configured collection range and open the popup with the results.
 
 ● Popup: Choose a collection range and output format, reorder the URLs with Sort or Reverse, then click Copy. Collapse the popup to hide detailed controls.
 
@@ -39,7 +41,7 @@ Your latest settings are saved automatically, making repeated copying quick and 
 
 No host permissions are requested, and page contents are never read.
 
-It uses Chrome's Tabs API to access tab titles and URLs. Settings and recent collection state are stored locally on your device using Chrome storage.
+It uses Chrome's Tabs API to access tab titles and URLs. Settings are stored locally on your device using Chrome storage; tab titles, URLs, and collection results are held temporarily in memory.
 
 Required permissions: tabs, storage, clipboardWrite, and offscreen.
 
