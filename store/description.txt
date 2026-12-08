@@ -11,9 +11,9 @@ The quick access to key features and a clean UI makes collecting tab information
 ● Popup controls and feedback: View results, change which tabs to collect and the output format, sort or reverse the URL list, refresh the list, and copy again. Animated text highlights make action results easy to notice.
 ● Collapsible popup: Hide detailed controls for a cleaner, less cluttered view.
 ● Flexible tab collection scope: Collect URLs from:
-  ・ Active tab
+  ・ Current tab
   ・ Selected tabs
-  ・ Same tab group
+  ・ Current tab group
   ・ Current window
   ・ All tabs
 ● Multiple output formats: Copy URLs as a plain list, TSV, CSV, JSON, Markdown, or HTML.
@@ -24,7 +24,7 @@ The quick access to key features and a clean UI makes collecting tab information
 
 ● Keyboard shortcut: Use the shortcut for the tab collection scope you want. URLs are copied immediately.
 ● Toolbar button: Click the extension icon to copy URLs from your configured tab collection scope and open the popup with the results.
-● Popup: Choose which tabs to collect and the output format, reorder the URLs with Sort or Reverse, then click Copy. Collapse the popup to hide detailed controls.
+● Popup: Choose which tabs to collect and the output format, reorder the URLs with Sort or Reverse order, then click Copy. Collapse the popup to hide detailed controls.
 
 Your latest settings are saved automatically, making repeated copying quick and easy.
 

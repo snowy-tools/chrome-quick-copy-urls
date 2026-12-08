@@ -26,7 +26,7 @@
 	},
 	"commands": {
 		"copy-current-tab": {
-			"description": "Copy active tab URL"
+			"description": "Copy current tab URL"
 		},
 		"copy-highlighted-tabs": {
 			"suggested_key": {
@@ -44,7 +44,7 @@
 			"suggested_key": {
 				"default": "Alt+Shift+3"
 			},
-			"description": "Copy URLs from the same tab group"
+			"description": "Copy URLs from the current tab group"
 		},
 		"copy-all-tabs": {
 			"suggested_key": {

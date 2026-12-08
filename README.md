@@ -19,7 +19,7 @@ The quick access to key features and a clean UI makes collecting tab information
 - **Instant copy with minimal steps:** Keyboard shortcuts for each tab collection scope, plus an action button that copies using the configured settings.
 - **Popup controls and feedback:** Change which tabs to collect and the output format, sort or reverse the URL list, refresh it, and copy it manually. An animated text highlight makes each action's result easy to notice.
 - **Collapsible popup:** Hide the detail options for a simpler, less cluttered view.
-- **Flexible tab collection scope:** Choose the active tab, selected tabs, a tab group, the current window, or all tabs.
+- **Flexible tab collection scope:** Choose the current tab, selected tabs, a tab group, the current window, or all tabs.
 - **Multiple output formats:** URL list, TSV, CSV, JSON, Markdown, and HTML.
 - **Optional URL filters:** Exclude blank, duplicate, and non-web URLs.
 - **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
@@ -30,9 +30,9 @@ The quick access to key features and a clean UI makes collecting tab information
 
 | Tab collection scope | Collected tabs |
 | --- | --- |
-| Active tab | The active tab only |
+| Current tab | The current tab only |
 | Selected tabs | The tabs currently selected (highlighted) in the current window |
-| Same tab group | All tabs in the tab group of the current window |
+| Current tab group | All tabs in the tab group of the current window |
 | Current window | All tabs in the current window |
 | All tabs | All tabs in all windows |
 
@@ -42,7 +42,7 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 
 - Choose which tabs to collect and the output format interactively.
 - Optionally enable **Decode URLs** to decode percent-encoded characters for copy.
-- **Sort / Reverse**: rearrange the collected URL list.
+- **Sort / Reverse order**: rearrange the collected URL list.
 - **Refresh / Copy**: refresh the list and copy it manually after changing options.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.
@@ -58,7 +58,7 @@ The popup lets you exclude:
 ### Settings
 
 - The popup remembers the last-used settings automatically.
-- The action button uses selected tabs by default. Its tab collection scope can be changed to the active tab, current window, same tab group, all tabs, or the last-used scope.
+- The action button uses selected tabs by default. Its tab collection scope can be changed to the current tab, current window, current tab group, all tabs, or the last-used scope.
 - The text area height in the compact popup can be set from 1 to 20 lines; the default is 3 lines.
 
 ## Output formats
