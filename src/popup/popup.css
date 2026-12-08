@@ -236,6 +236,34 @@ button.primary {
 	color: #fff;
 }
 
+button,
+.icon-button,
+.hint-button {
+	transition:
+		background-color 120ms ease,
+		border-color 120ms ease,
+		box-shadow 120ms ease;
+}
+
+button:hover,
+button:focus-visible {
+	border-color: #9aa0a6;
+	background: #f1f3f4;
+	box-shadow: 0 1px 3px rgba(60, 64, 67, 0.18);
+}
+
+button.primary:hover,
+button.primary:focus-visible {
+	border-color: #1558b0;
+	background: #1558b0;
+	box-shadow: 0 2px 5px rgba(26, 115, 232, 0.28);
+}
+
+.hint-button:hover,
+.hint-button:focus-visible {
+	background: #e8eaed;
+}
+
 .status {
 	flex: 1;
 	min-width: 0;
@@ -335,6 +363,25 @@ body.compact #detailControls {
 		border-color: #8ab4f8;
 		background: #8ab4f8;
 		color: #202124;
+	}
+
+	button:hover,
+	button:focus-visible {
+		border-color: #9aa0a6;
+		background: #35363a;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+	}
+
+	button.primary:hover,
+	button.primary:focus-visible {
+		border-color: #aecbfa;
+		background: #aecbfa;
+		box-shadow: 0 2px 5px rgba(138, 180, 248, 0.24);
+	}
+
+	.hint-button:hover,
+	.hint-button:focus-visible {
+		background: #3c4043;
 	}
 
 	.settings-icon {
