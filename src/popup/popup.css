@@ -112,7 +112,7 @@ label input {
 	line-height: 16px;
 }
 
-.help-button {
+.hint-button {
 	width: 14px;
 	min-height: 14px;
 	height: 14px;
@@ -131,7 +131,7 @@ label input {
 	justify-content: center;
 }
 
-.help-popover {
+.hint-popover {
 	position: fixed;
 	inset: auto;
 	top: 12px;
@@ -152,7 +152,7 @@ label input {
 	line-height: 1.4;
 }
 
-.help-popover p {
+.hint-popover p {
 	margin: 4px 0 0;
 }
 
@@ -294,7 +294,7 @@ body.compact #detailControls {
 
 	legend,
 	.status,
-	.help-button {
+	.hint-button {
 		color: #9aa0a6;
 	}
 
@@ -335,7 +335,7 @@ body.compact #detailControls {
 		filter: invert(1);
 	}
 
-	.help-popover {
+	.hint-popover {
 		border-color: #5f6368;
 		background: #292a2d;
 		color: #e8eaed;

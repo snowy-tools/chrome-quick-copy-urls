@@ -93,8 +93,8 @@ const elements = {
 	copyButton: /** @type {HTMLButtonElement|null} */ null,
 	sortButton: /** @type {HTMLButtonElement|null} */ null,
 	reverseButton: /** @type {HTMLButtonElement|null} */ null,
-	nonWebUrlHelpButton: /** @type {HTMLButtonElement|null} */ null,
-	nonWebUrlHelp: /** @type {HTMLElement|null} */ null,
+	nonWebUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
+	nonWebUrlHint: /** @type {HTMLElement|null} */ null,
 };
 
 function bindDomElements() {
@@ -112,8 +112,8 @@ function bindDomElements() {
 	elements.copyButton = /** @type {HTMLButtonElement|null} */ document.getElementById("copyButton");
 	elements.sortButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortButton");
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
-	elements.nonWebUrlHelpButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHelpButton");
-	elements.nonWebUrlHelp = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHelp");
+	elements.nonWebUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHintButton");
+	elements.nonWebUrlHint = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHint");
 	
 	// Register event listeners if elements exist
 	if (elements.tabScopeSelect)
@@ -136,12 +136,12 @@ function bindDomElements() {
 		elements.sortButton.addEventListener("click", onSortButtonClicked);
 	if (elements.reverseButton)
 		elements.reverseButton.addEventListener("click", onReverseButtonClicked);
-	if (elements.nonWebUrlHelpButton) {
-		elements.nonWebUrlHelpButton.addEventListener("mouseenter", onNonWebUrlHelpOpened);
-		elements.nonWebUrlHelpButton.addEventListener("mouseleave", onNonWebUrlHelpClosed);
-		elements.nonWebUrlHelpButton.addEventListener("focus", onNonWebUrlHelpOpened);
-		elements.nonWebUrlHelpButton.addEventListener("blur", onNonWebUrlHelpClosed);
-		elements.nonWebUrlHelpButton.addEventListener("click", onNonWebUrlHelpOpened);
+	if (elements.nonWebUrlHintButton) {
+		elements.nonWebUrlHintButton.addEventListener("mouseenter", onNonWebUrlHintOpened);
+		elements.nonWebUrlHintButton.addEventListener("mouseleave", onNonWebUrlHintClosed);
+		elements.nonWebUrlHintButton.addEventListener("focus", onNonWebUrlHintOpened);
+		elements.nonWebUrlHintButton.addEventListener("blur", onNonWebUrlHintClosed);
+		elements.nonWebUrlHintButton.addEventListener("click", onNonWebUrlHintOpened);
 	}
 	
 	// Listen for runtime messages to update UI
@@ -151,24 +151,24 @@ function bindDomElements() {
 /**
  * 非Web URLフィルターの説明ポップオーバーを表示する。
  */
-function onNonWebUrlHelpOpened(event) {
-	if (!elements.nonWebUrlHelp || !elements.nonWebUrlHelpButton)
+function onNonWebUrlHintOpened(event) {
+	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
 		return;
 
-	if (typeof elements.nonWebUrlHelp.showPopover === "function") {
-		if (!elements.nonWebUrlHelp.matches(":popover-open")) {
+	if (typeof elements.nonWebUrlHint.showPopover === "function") {
+		if (!elements.nonWebUrlHint.matches(":popover-open")) {
 			const gap = 12;
-			const buttonRect = elements.nonWebUrlHelpButton.getBoundingClientRect();
+			const buttonRect = elements.nonWebUrlHintButton.getBoundingClientRect();
 			const pointerTriggered = event instanceof MouseEvent
 				&& (event.type === "mouseenter" || (event.type === "click" && event.detail > 0));
 			const anchorX = pointerTriggered ? event.clientX : buttonRect.right;
 			const anchorY = pointerTriggered ? event.clientY : buttonRect.bottom;
 
-			elements.nonWebUrlHelp.style.left = `${anchorX + gap}px`;
-			elements.nonWebUrlHelp.style.top = `${anchorY + gap}px`;
-			elements.nonWebUrlHelp.showPopover();
+			elements.nonWebUrlHint.style.left = `${anchorX + gap}px`;
+			elements.nonWebUrlHint.style.top = `${anchorY + gap}px`;
+			elements.nonWebUrlHint.showPopover();
 
-			const popoverRect = elements.nonWebUrlHelp.getBoundingClientRect();
+			const popoverRect = elements.nonWebUrlHint.getBoundingClientRect();
 			let left = anchorX + gap;
 			let top = anchorY + gap;
 
@@ -179,26 +179,26 @@ function onNonWebUrlHelpOpened(event) {
 
 			left = Math.max(gap, Math.min(left, window.innerWidth - popoverRect.width - gap));
 			top = Math.max(gap, Math.min(top, window.innerHeight - popoverRect.height - gap));
-			elements.nonWebUrlHelp.style.left = `${left}px`;
-			elements.nonWebUrlHelp.style.top = `${top}px`;
+			elements.nonWebUrlHint.style.left = `${left}px`;
+			elements.nonWebUrlHint.style.top = `${top}px`;
 		}
 
-		elements.nonWebUrlHelpButton.setAttribute("aria-expanded", "true");
+		elements.nonWebUrlHintButton.setAttribute("aria-expanded", "true");
 	}
 }
 
 /**
  * 非Web URLフィルターの説明ポップオーバーを閉じる。
  */
-function onNonWebUrlHelpClosed() {
-	if (!elements.nonWebUrlHelp || !elements.nonWebUrlHelpButton)
+function onNonWebUrlHintClosed() {
+	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
 		return;
 
-	if (typeof elements.nonWebUrlHelp.hidePopover === "function") {
-		if (elements.nonWebUrlHelp.matches(":popover-open"))
-			elements.nonWebUrlHelp.hidePopover();
+	if (typeof elements.nonWebUrlHint.hidePopover === "function") {
+		if (elements.nonWebUrlHint.matches(":popover-open"))
+			elements.nonWebUrlHint.hidePopover();
 
-		elements.nonWebUrlHelpButton.setAttribute("aria-expanded", "false");
+		elements.nonWebUrlHintButton.setAttribute("aria-expanded", "false");
 	}
 }
 
