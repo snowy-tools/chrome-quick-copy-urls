@@ -37,10 +37,11 @@ const FORMATTERS = {
 	},
 	"tsv": {
 		formatItem: ({ title, url }) => `${title}\t${url}\n`,
+		escapers: { title: value => escapeDelimitedCell(value, "\t"), url: value => escapeDelimitedCell(value, "\t") },
 	},
 	"csv": {
 		formatItem: ({ title, url }) => `${title},${url}\n`,
-		escapers: { title: escapeCsvCell, url: escapeCsvCell },
+		escapers: { title: value => escapeDelimitedCell(value, ","), url: value => escapeDelimitedCell(value, ",") },
 	},
 	"json": {
 		prefix: "[\n",
@@ -116,14 +117,15 @@ export function formatUrlList(tabs, format) {
 
 
 /**
- * CSVのセル値をエスケープする。
+ * 区切り文字形式のセル値をエスケープする。
  *
  * @param {string} value セル文字列。
+ * @param {string} delimiter セルの区切り文字。
  * @returns {string} エスケープ済みセル文字列。
  */
-function escapeCsvCell(value) {
+function escapeDelimitedCell(value, delimiter) {
 	const text = String(value ?? "");
-	if (/[",\n]/.test(text))
+	if (text.includes(delimiter) || /["\r\n]/.test(text))
 		return `"${text.replaceAll('"', '""')}"`;
 	return text;
 }
