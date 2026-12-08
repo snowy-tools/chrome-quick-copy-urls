@@ -392,8 +392,8 @@ function applyDisplayMode(displayMode) {
 	if (elements.modeButton) {
 		elements.modeButton.textContent = compact ? "▼" : "▲";
 		elements.modeButton.title = compact
-			? "Expand details"
-			: "Fold details";
+			? "Switch to detailed view"
+			: "Switch to compact view";
 		elements.modeButton.setAttribute("aria-expanded", String(!compact));
 	}
 }
