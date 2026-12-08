@@ -97,6 +97,8 @@ const elements = {
 	nonWebUrlHint: /** @type {HTMLElement|null} */ null,
 };
 
+let nonWebUrlHintPinned = false;
+
 function bindDomElements() {
 	// Fetch DOM elements after DOMContentLoaded
 	elements.tabScopeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("tabScopeSelect");
@@ -137,12 +139,13 @@ function bindDomElements() {
 	if (elements.reverseButton)
 		elements.reverseButton.addEventListener("click", onReverseButtonClicked);
 	if (elements.nonWebUrlHintButton) {
-		elements.nonWebUrlHintButton.addEventListener("mouseenter", onNonWebUrlHintOpened);
-		elements.nonWebUrlHintButton.addEventListener("mouseleave", onNonWebUrlHintClosed);
-		elements.nonWebUrlHintButton.addEventListener("focus", onNonWebUrlHintOpened);
-		elements.nonWebUrlHintButton.addEventListener("blur", onNonWebUrlHintClosed);
-		elements.nonWebUrlHintButton.addEventListener("click", onNonWebUrlHintOpened);
+		elements.nonWebUrlHintButton.addEventListener("mouseenter", onNonWebUrlHintHovered);
+		elements.nonWebUrlHintButton.addEventListener("mouseleave", onNonWebUrlHintUnhovered);
+		elements.nonWebUrlHintButton.addEventListener("focusout", onNonWebUrlHintUnfocused);
+		elements.nonWebUrlHintButton.addEventListener("click", onNonWebUrlHintToggled);
 	}
+	if (elements.nonWebUrlHint)
+		elements.nonWebUrlHint.addEventListener("toggle", onNonWebUrlHintPopoverToggled);
 	
 	// Listen for runtime messages to update UI
 	chrome.runtime.onMessage.addListener(onRuntimeMessage);
@@ -151,7 +154,39 @@ function bindDomElements() {
 /**
  * 非Web URLフィルターの説明ポップオーバーを表示する。
  */
-function onNonWebUrlHintOpened(event) {
+function onNonWebUrlHintHovered(event) {
+	if (!nonWebUrlHintPinned)
+		showNonWebUrlHint(event);
+}
+
+function onNonWebUrlHintUnhovered() {
+	hideNonWebUrlHint();
+}
+
+function onNonWebUrlHintUnfocused() {
+	hideNonWebUrlHint();
+}
+
+function onNonWebUrlHintToggled(event) {
+	nonWebUrlHintPinned = !nonWebUrlHintPinned;
+
+	if (nonWebUrlHintPinned)
+		showNonWebUrlHint(event);
+	else
+		hideNonWebUrlHint();
+}
+
+function onNonWebUrlHintPopoverToggled(event) {
+	if (event.newState === "closed") {
+		nonWebUrlHintPinned = false;
+		elements.nonWebUrlHintButton?.setAttribute("aria-expanded", "false");
+		return;
+	}
+
+	elements.nonWebUrlHintButton?.setAttribute("aria-expanded", "true");
+}
+
+function showNonWebUrlHint(event) {
 	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
 		return;
 
@@ -160,7 +195,7 @@ function onNonWebUrlHintOpened(event) {
 			const gap = 12;
 			const buttonRect = elements.nonWebUrlHintButton.getBoundingClientRect();
 			const pointerTriggered = event instanceof MouseEvent
-				&& (event.type === "mouseenter" || (event.type === "click" && event.detail > 0));
+				&& event.type === "mouseenter";
 			const anchorX = pointerTriggered ? event.clientX : buttonRect.right;
 			const anchorY = pointerTriggered ? event.clientY : buttonRect.bottom;
 
@@ -187,12 +222,11 @@ function onNonWebUrlHintOpened(event) {
 	}
 }
 
-/**
- * 非Web URLフィルターの説明ポップオーバーを閉じる。
- */
-function onNonWebUrlHintClosed() {
+function hideNonWebUrlHint() {
 	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
 		return;
+
+	nonWebUrlHintPinned = false;
 
 	if (typeof elements.nonWebUrlHint.hidePopover === "function") {
 		if (elements.nonWebUrlHint.matches(":popover-open"))
