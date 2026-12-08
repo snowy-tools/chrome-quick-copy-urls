@@ -24,7 +24,7 @@
 			<div class="actions-row">
 				<div class="actions actions-left">
 					<button id="sortButton" type="button">Sort</button>
-					<button id="reverseButton" type="button">Reverse</button>
+					<button id="reverseButton" type="button">Reverse order</button>
 				</div>
 				<div class="actions actions-right">
 					<button id="refreshButton" type="button">Refresh</button>
@@ -36,14 +36,14 @@
 				<div class="toolbar-left">
 					<fieldset id="tabScopeSelect">
 						<legend>Scope:</legend>
-						<label><input type="radio" name="tabScope" value="current"> Active tab</label>
+						<label><input type="radio" name="tabScope" value="current"> Current tab</label>
 						<label><input type="radio" name="tabScope" value="highlighted"> Selected tabs</label>
-						<label><input type="radio" name="tabScope" value="group"> Same group</label>
+						<label><input type="radio" name="tabScope" value="group"> Current tab group</label>
 						<label><input type="radio" name="tabScope" value="window"> Current window</label>
 						<label><input type="radio" name="tabScope" value="all"> All tabs</label>
 					</fieldset>
 					<fieldset id="filterSelect">
-						<legend>Filter:</legend>
+						<legend>Filters:</legend>
 						<label><input type="checkbox" name="filterBlankUrls" checked> Remove blank URLs</label>
 						<label><input type="checkbox" name="filterDuplicateUrls" checked> Remove duplicate URLs</label>
 						<label><input type="checkbox" name="filterSpecialUrls" checked> Remove special URLs</label>
