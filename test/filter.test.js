@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+	isSpecialUrl,
+	normalizeAndFilterTabs,
+	normalizeUrl,
+	safeDecodeUrl,
+} from "../src/shared/filter.js";
+
+test("isSpecialUrl recognizes browser and non-web protocols", () => {
+	for (const url of [
+		"about:blank",
+		"chrome://extensions/",
+		"chrome-extension://abcdef/page.html",
+		"devtools://devtools/bundled/devtools_app.html",
+		"edge://settings/",
+		"javascript:void(0)",
+		"data:text/plain,hello",
+		"file:///tmp/example.txt",
+	]) {
+		assert.equal(isSpecialUrl(url), true, url);
+	}
+
+	assert.equal(isSpecialUrl("https://example.com"), false);
+});
+
+test("normalizeAndFilterTabs excludes blank and special URLs", () => {
+	const tabs = [
+		{ id: 1, title: "Blank", url: "   " },
+		{ id: 2, title: "Special", url: "chrome://extensions/" },
+		{ id: 3, title: "Web", url: "https://example.com/path" },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs),
+		[{ id: 3, title: "Web", url: "https://example.com/path" }],
+	);
+});
+
+test("duplicate detection ignores scheme and host case only", () => {
+	const tabs = [
+		{ title: "First", url: "HTTPS://EXAMPLE.COM/A%2Fb" },
+		{ title: "Second", url: "https://example.com/a%2fb" },
+		{ title: "Path case", url: "https://example.com/A%2fb" },
+	];
+
+	const filtered = normalizeAndFilterTabs(tabs, {
+		filterBlankUrls: false,
+		filterSpecialUrls: false,
+		filterDuplicateUrls: true,
+	});
+
+	assert.deepEqual(filtered.map(tab => tab.title), ["First", "Second", "Path case"]);
+});
+
+test("normalizeUrl and safeDecodeUrl handle invalid values safely", () => {
+	assert.equal(normalizeUrl("  https://example.com  "), "https://example.com/");
+	assert.equal(normalizeUrl("not a url"), null);
+	assert.equal(safeDecodeUrl("https://example.com/a%20b"), "https://example.com/a b");
+	assert.equal(safeDecodeUrl("https://example.com/%E0%A4%A"), "https://example.com/%E0%A4%A");
+});

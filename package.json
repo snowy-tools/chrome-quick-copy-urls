@@ -1,7 +1,9 @@
 {
 	"name": "quick-url-copy",
 	"private": true,
+	"type": "module",
 	"scripts": {
-		"build": "node scripts/package-extension.mjs"
+		"build": "node scripts/package-extension.mjs",
+		"test": "node --test"
 	}
 }
