@@ -12,6 +12,9 @@
  * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean }} [options] 除去オプション。
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
+const URL_WITH_AUTHORITY_PATTERN = /^([a-z][a-z\d+.-]*:)(\/\/)([^/?#]*)/i;
+const URL_SCHEME_PATTERN = /^([a-z][a-z\d+.-]*:)/i;
+
 export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterBlankUrls = options.filterBlankUrls ?? true;
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? true;
@@ -58,10 +61,10 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 
 function normalizeUrlForComparison(value) {
 	const url = String(value ?? "");
-	const match = url.match(/^([a-z][a-z\d+.-]*:)(\/\/)([^/?#]*)/i);
+	const match = url.match(URL_WITH_AUTHORITY_PATTERN);
 
 	if (!match)
-		return url.replace(/^([a-z][a-z\d+.-]*:)/i, scheme => scheme.toLowerCase());
+		return url.replace(URL_SCHEME_PATTERN, scheme => scheme.toLowerCase());
 
 	const [, scheme, separator, authority] = match;
 	const userInfoEnd = authority.lastIndexOf("@");
