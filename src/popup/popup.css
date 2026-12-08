@@ -59,6 +59,12 @@ p {
 	vertical-align: middle;
 }
 
+.action-icon {
+	width: 24px;
+	height: 24px;
+	vertical-align: middle;
+}
+
 .toolbar {
 	display: grid;
 	grid-template-columns: 1fr 1fr; /* 左右 equal な2カラム */
@@ -332,6 +338,10 @@ body.compact #detailControls {
 	}
 
 	.settings-icon {
+		filter: invert(1);
+	}
+
+	.action-icon {
 		filter: invert(1);
 	}
 
