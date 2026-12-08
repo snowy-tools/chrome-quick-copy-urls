@@ -38,7 +38,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		
 		// 重複URLの判定（空文字列でない場合のみ重複判定を実施）
 		if (filterDuplicateUrls && normalizedUrl.length > 0) {
-			const key = normalizedUrl.toLowerCase();
+			const key = normalizeUrlForComparison(trimmedUrl);
 			
 			if (seenUrls.has(key))
 				return result;
@@ -54,6 +54,33 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		
 		return result;
 	}, []);
+}
+
+function normalizeUrlForComparison(value) {
+	const url = String(value ?? "");
+	const match = url.match(/^([a-z][a-z\d+.-]*:)(\/\/)([^/?#]*)/i);
+
+	if (!match)
+		return url.replace(/^([a-z][a-z\d+.-]*:)/i, scheme => scheme.toLowerCase());
+
+	const [, scheme, separator, authority] = match;
+	const userInfoEnd = authority.lastIndexOf("@");
+	const userInfo = userInfoEnd === -1 ? "" : authority.slice(0, userInfoEnd + 1);
+	const hostPort = authority.slice(userInfoEnd + 1);
+	let normalizedHostPort = hostPort;
+
+	if (hostPort.startsWith("[")) {
+		const hostEnd = hostPort.indexOf("]");
+
+		if (hostEnd !== -1)
+			normalizedHostPort = `${hostPort.slice(0, hostEnd + 1).toLowerCase()}${hostPort.slice(hostEnd + 1)}`;
+	} else {
+		const portStart = hostPort.lastIndexOf(":");
+		const hostEnd = portStart === -1 ? hostPort.length : portStart;
+		normalizedHostPort = `${hostPort.slice(0, hostEnd).toLowerCase()}${hostPort.slice(hostEnd)}`;
+	}
+
+	return `${scheme.toLowerCase()}${separator}${userInfo}${normalizedHostPort}${url.slice(match[0].length)}`;
 }
 
 const SPECIAL_URL_PATTERN = /^(about:|chrome:\/\/|chrome-extension:\/\/|devtools:\/\/|edge:\/\/|javascript:|data:|file:)/i;
