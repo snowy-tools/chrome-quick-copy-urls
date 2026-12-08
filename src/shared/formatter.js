@@ -81,6 +81,8 @@ const FORMATTERS = {
 	},
 };
 
+const DELIMITED_CELL_ESCAPE_PATTERN = /["\r\n]/;
+
 /**
  * @param {TabLike[]} tabs タブ一覧。
  * @param {string} format 出力形式。
@@ -125,7 +127,7 @@ export function formatUrlList(tabs, format) {
  */
 function escapeDelimitedCell(value, delimiter) {
 	const text = String(value ?? "");
-	if (text.includes(delimiter) || /["\r\n]/.test(text))
+	if (text.includes(delimiter) || DELIMITED_CELL_ESCAPE_PATTERN.test(text))
 		return `"${text.replaceAll('"', '""')}"`;
 	return text;
 }
