@@ -31,8 +31,8 @@ The tab information accessed by the extension is used exclusively to:
 The extension uses Chrome's local extension storage (`chrome.storage.local`) to save these settings:
 
 - Popup display mode
-- The action button's configured collection range
-- The most recently used collection range and output format
+- The action button's configured tab collection scope
+- The most recently used tab collection scope and output format
 - Whether to filter blank, duplicate, and special URLs
 - Whether to decode URLs
 - The text area height used in compact popup mode

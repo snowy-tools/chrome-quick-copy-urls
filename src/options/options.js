@@ -1,34 +1,38 @@
 /**
  * @fileoverview 設定画面（options.html）の制御スクリプト。
- * ユーザーが選択したグローバル設定を storage.local に保存し、バックグラウンドでの収集範囲決定に利用させる。
+ * ユーザーが選択したグローバル設定を storage.local に保存し、バックグラウンドでのタブ収集範囲決定に利用させる。
  */
 
-let rangeSelect = null;
+let tabScopeSelect = null;
 let compactTextareaHeightInput = null;
 
 /**
  * 画面ロード時に現在の設定値を読み込み、UIへ復元する。
  */
 document.addEventListener("DOMContentLoaded", async () => {
-	rangeSelect = document.getElementById("actionButtonCollectRange");
+	tabScopeSelect = document.getElementById("actionButtonTabScope");
 	compactTextareaHeightInput = document.getElementById("compactTextareaHeightLines");
-	const settings = await chrome.storage.local.get({
-		actionButtonCollectRange: "highlighted",
-		compactTextareaHeightLines: 3.0,
-	});
+	const settings = await chrome.storage.local.get([
+		"actionButtonTabScope",
+		"actionButtonCollectRange",
+		"compactTextareaHeightLines",
+	]);
 	
-	if (rangeSelect)
-		rangeSelect.value = settings.actionButtonCollectRange;
+	if (tabScopeSelect)
+		tabScopeSelect.value = settings.actionButtonTabScope
+			?? settings.actionButtonCollectRange
+			?? "highlighted";
 	if (compactTextareaHeightInput)
-		compactTextareaHeightInput.value = String(settings.compactTextareaHeightLines);
+		compactTextareaHeightInput.value = String(settings.compactTextareaHeightLines ?? 3.0);
 	
 	// DOM が利用可能になったタイミングでイベントリスナを登録する
-	rangeSelect?.addEventListener("change", async (event) => {
+	tabScopeSelect?.addEventListener("change", async (event) => {
 		const target = event.target;
 		
 		await chrome.storage.local.set({
-			actionButtonCollectRange: target.value,
+			actionButtonTabScope: target.value,
 		});
+		await chrome.storage.local.remove("actionButtonCollectRange");
 	});
 
 	compactTextareaHeightInput?.addEventListener("change", async (event) => {

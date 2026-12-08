@@ -24,7 +24,7 @@ import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js
 /**
  * @typedef {Object} PersistedAction
  * @property {string} id アクションを一意に識別するID。
- * @property {string} collectRange 収集対象範囲。
+ * @property {string} tabScope タブ収集範囲。
  * @property {string} format 出力フォーマット。
  * @property {boolean} filterBlankUrls 空白URL除去の有無。
  * @property {boolean} filterDuplicateUrls 重複URL除去の有無。
@@ -41,13 +41,13 @@ import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js
 /**
  * @typedef {Object} UserPreferences
  * @property {string} displayMode ポップアップ画面の表示形式。
- * @property {"current"|"highlighted"|"window"|"group"|"all"|"last"} actionButtonCollectRange アクションボタン押下時のタブ収集範囲のグローバル設定。
+ * @property {"current"|"highlighted"|"window"|"group"|"all"|"last"} actionButtonTabScope アクションボタン押下時のタブ収集範囲のグローバル設定。
  */
 
 /**
  * @typedef {Object} LastCondition
  * @property {string} format コピーする文字列の出力フォーマット（履歴）。
- * @property {string} collectRange 前回実行時に指定されたタブ収集範囲（履歴）。
+ * @property {string} tabScope 前回実行時に指定されたタブ収集範囲（履歴）。
  */
 
 /**
@@ -62,7 +62,7 @@ const actionCache = new Map();
  */
 const DEFAULT_PREFERENCES = {
 	displayMode: "detail",
-	actionButtonCollectRange: "highlighted",
+	actionButtonTabScope: "highlighted",
 	filterBlankUrls: true,
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
@@ -74,7 +74,7 @@ const DEFAULT_PREFERENCES = {
  */
 const DEFAULT_LAST_CONDITION = {
 	format: "url",
-	collectRange: "highlighted",
+	tabScope: "highlighted",
 	filterBlankUrls: true,
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
@@ -103,20 +103,20 @@ function normalizeFilterOptions(filterOptions = {}) {
  * @returns {Promise<void>} 補完完了時に解決する Promise。
  */
 async function initializeStorageDefaults() {
-	const defaults = {
-		...DEFAULT_PREFERENCES,
-		...DEFAULT_LAST_CONDITION,
-	};
-	const current = await chrome.storage.local.get(defaults);
+	const current = await chrome.storage.local.get(null);
 	const normalizedFilters = normalizeFilterOptions(current);
 	
 	await chrome.storage.local.set({
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
-		actionButtonCollectRange: current.actionButtonCollectRange ?? DEFAULT_PREFERENCES.actionButtonCollectRange,
+		actionButtonTabScope: current.actionButtonTabScope
+			?? current.actionButtonCollectRange
+			?? DEFAULT_PREFERENCES.actionButtonTabScope,
 		format: current.format ?? DEFAULT_LAST_CONDITION.format,
-		collectRange: current.collectRange ?? DEFAULT_LAST_CONDITION.collectRange,
+		tabScope: current.tabScope ?? current.collectRange ?? DEFAULT_LAST_CONDITION.tabScope,
 		...normalizedFilters,
 	});
+
+	await chrome.storage.local.remove(["actionButtonCollectRange", "collectRange"]);
 }
 
 /**
@@ -132,16 +132,16 @@ async function onActionClicked(tab) {
 		...DEFAULT_LAST_CONDITION,
 	});
 	
-	// グローバル設定に従って収集範囲を決定する
-	let collectRange = data.actionButtonCollectRange ?? DEFAULT_PREFERENCES.actionButtonCollectRange;
+	// グローバル設定に従ってタブ収集範囲を決定する
+	let tabScope = data.actionButtonTabScope ?? DEFAULT_PREFERENCES.actionButtonTabScope;
 	
-	if (collectRange === "last")
-		collectRange = data.collectRange ?? DEFAULT_LAST_CONDITION.collectRange;
+	if (tabScope === "last")
+		tabScope = data.tabScope ?? DEFAULT_LAST_CONDITION.tabScope;
 	
 	const filterOptions = normalizeFilterOptions(data);
 	
 	await collectUrls(
-		collectRange,
+		tabScope,
 		data.format ?? DEFAULT_LAST_CONDITION.format,
 		true,
 		tab.id,
@@ -151,17 +151,17 @@ async function onActionClicked(tab) {
 }
 
 /**
- * Chrome のショートカットから呼ばれた場合に、指定範囲のURLを収集してコピーし、最後の実行結果を保存する。
+ * Chrome のショートカットから呼ばれた場合に、指定されたタブ収集範囲のURLを収集してコピーし、最後の実行結果を保存する。
  *
  * @param {string} command 実行されたコマンド名。
  * @param {chrome.tabs.Tab} [tab] 実行時にアクティブだったタブ情報。
  * @returns {Promise<void>} 処理完了時に解決する Promise。
  */
 async function onCommand(command, tab) {
-	const collectRange = commandToRange(command);
+	const tabScope = commandToTabScope(command);
 	
-	if (!collectRange)
-		// 収集範囲が指定されていない場合、何もせず終了する
+	if (!tabScope)
+		// タブ収集範囲が指定されていない場合、何もせず終了する
 		return;
 	
 	// 前回の履歴データを取得・引き継ぐ
@@ -182,7 +182,7 @@ async function onCommand(command, tab) {
 	}
 	
 	await collectUrls(
-		collectRange,
+		tabScope,
 		data.format ?? DEFAULT_LAST_CONDITION.format,
 		true,
 		targetTabId,
@@ -194,7 +194,7 @@ async function onCommand(command, tab) {
 /**
  * ポップアップからの要求を受け取り、必要に応じてレスポンスを返す。
  *
- * @param {{ type?: string, collectRange?: string, format?: string, tabId?: number }} message 受信したメッセージ。
+ * @param {{ type?: string, tabScope?: string, format?: string, tabId?: number }} message 受信したメッセージ。
  * @param {unknown} sender 送信元情報。
  * @param {(response?: unknown) => void} sendResponse 応答用コールバック。
  * @returns {boolean | void} 非同期応答を行う場合は true を返す。
@@ -214,7 +214,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 	const shouldCopy = message.type === "collect-and-copy";
 	
 	collectUrls(
-		message.collectRange,
+		message.tabScope,
 		message.format,
 		shouldCopy,
 		message.tabId,
@@ -242,27 +242,27 @@ function onRuntimeMessage(message, sender, sendResponse) {
 /**
  * URL の収集を行い、動作履歴を対象タブIDに紐付けてキャッシュに記録する。
  *
- * @param {string} collectRange 収集範囲。
+ * @param {string} tabScope タブ収集範囲。
  * @param {string} format 文字列出力フォーマット。
  * @param {boolean} copy コピーを行うかどうか。
  * @param {number|null} targetTabId 処理対象とするタブID。
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(collectRange, format, copy = false, targetTabId = null, filterOptions = {}) {
-	const normalizedRange = typeof collectRange === "string" && collectRange === "same-group"
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}) {
+	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
-		: collectRange;
+		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
 	try {
-		if (typeof collectRange !== "string" || typeof format !== "string")
+		if (typeof tabScope !== "string" || typeof format !== "string")
 			throw new Error("Invalid collection parameters.");
 		
 		// 次回の実行時に状態を引き継ぐため、今回使用したパラメータを記録する
 		await chrome.storage.local.set({
-			collectRange: normalizedRange,
+			tabScope: normalizedScope,
 			format,
 			...filterSettings,
 		});
@@ -271,7 +271,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 		let message = null;
 		
 		// URLリストを収集し、テキストに変換
-		const data = await collectTabs(normalizedRange, targetTabId, {
+		const data = await collectTabs(normalizedScope, targetTabId, {
 			filterBlankUrls,
 			filterDuplicateUrls,
 			filterSpecialUrls,
@@ -281,7 +281,7 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 		
 		const actionState = {
 			id: crypto.randomUUID(),
-			collectRange: normalizedRange,
+			tabScope: normalizedScope,
 			format,
 			filterBlankUrls,
 			filterDuplicateUrls,
@@ -326,21 +326,21 @@ async function collectUrls(collectRange, format, copy = false, targetTabId = nul
 			id: actionState.id,
 		};
 	} catch (error) {
-		return await handleCollectionError(normalizedRange, format, error, targetTabId);
+		return await handleCollectionError(normalizedScope, format, error, targetTabId);
 	}
 }
 
 /**
- * 指定された範囲のタブを正規化して、URL一覧として扱いやすい形に整形する。
+ * 指定されたタブ収集範囲のタブを正規化して、URL一覧として扱いやすい形に整形する。
  * 対象タブIDが指定された場合は、そのタブ自身または属するウィンドウを基準とする。
  *
- * @param {"current" | "highlighted" | "window" | "group" | "all"} collectRange 収集範囲。
+ * @param {"current" | "highlighted" | "window" | "group" | "all"} tabScope タブ収集範囲。
  * @param {number|null} targetTabId 基準とするタブID。
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ filteredTabs: CollectedTab[], collectedTabs: CollectedTab[] }>} 正規化済みのタブ一覧。
  */
-async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
-	const normalizedRange = collectRange === "same-group" ? "group" : collectRange;
+async function collectTabs(tabScope, targetTabId, filterOptions = {}) {
+	const normalizedScope = tabScope === "same-group" ? "group" : tabScope;
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = normalizeFilterOptions(filterOptions);
 	let tabs;
 	let targetTab = null;
@@ -354,7 +354,7 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 		}
 	}
 	
-	if (normalizedRange === "current") {
+	if (normalizedScope === "current") {
 		if (targetTab) {
 			tabs = [targetTab];
 		} else {
@@ -365,7 +365,7 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 			
 			tabs = result.slice(0, 1);
 		}
-	} else if (normalizedRange === "highlighted") {
+	} else if (normalizedScope === "highlighted") {
 		const queryOptions = { highlighted: true };
 		
 		if (targetTab)
@@ -374,7 +374,7 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 			queryOptions.currentWindow = true;
 		
 		tabs = await chrome.tabs.query(queryOptions);
-	} else if (normalizedRange === "window") {
+	} else if (normalizedScope === "window") {
 		const queryOptions = {};
 		
 		if (targetTab)
@@ -383,7 +383,7 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 			queryOptions.currentWindow = true;
 		
 		tabs = await chrome.tabs.query(queryOptions);
-	} else if (normalizedRange === "group") {
+	} else if (normalizedScope === "group") {
 		const currentTab = targetTab ?? (await chrome.tabs.query({
 			active: true,
 			lastFocusedWindow: true,
@@ -399,10 +399,10 @@ async function collectTabs(collectRange, targetTabId, filterOptions = {}) {
 				groupId: currentTab.groupId,
 			});
 		}
-	} else if (normalizedRange === "all") {
+	} else if (normalizedScope === "all") {
 		tabs = await chrome.tabs.query({});
 	} else {
-		throw new Error(`Unknown collect range: ${normalizedRange}`);
+		throw new Error(`Unknown tab scope: ${normalizedScope}`);
 	}
 	
 	const normalizedTabs = normalizeAndFilterTabs(tabs, {
@@ -517,13 +517,13 @@ function cacheAndNotifyActionState(tabId, actionState) {
 /**
  * 収集処理時の例外発生に伴うエラー情報をキャッシュし、応答用オブジェクトを作成する。
  *
- * @param {string} collectRange 収集範囲。
+ * @param {string} tabScope タブ収集範囲。
  * @param {string} format フォーマット。
  * @param {unknown} error 発生したエラー。
  * @param {number|null} targetTabId 対象とするタブID。
  * @returns {Promise<{ ok: false, message: string, count: 0, tabs: [], text: "", id: string }>} エラー結果情報。
  */
-async function handleCollectionError(collectRange, format, error, targetTabId) {
+async function handleCollectionError(tabScope, format, error, targetTabId) {
 	const message = error instanceof Error
 		? error.message
 		: String(error);
@@ -533,7 +533,7 @@ async function handleCollectionError(collectRange, format, error, targetTabId) {
 	// PersistedAction として期待されるフィールド名に合わせる
 	const actionState = {
 		id,
-		collectRange,
+		tabScope,
 		format,
 		filteredTabs: [],
 		collectedTabs: [],
@@ -559,12 +559,12 @@ async function handleCollectionError(collectRange, format, error, targetTabId) {
 }
 
 /**
- * Chrome コマンド名から対象の収集範囲へ変換する。
+ * Chrome コマンド名から対象のタブ収集範囲へ変換する。
  *
  * @param {string} command 実行されたショートカット名。
- * @returns {"current" | "highlighted" | "window" | "group" | "all" | null} 変換後の範囲。
+ * @returns {"current" | "highlighted" | "window" | "group" | "all" | null} 変換後のタブ収集範囲。
  */
-function commandToRange(command) {
+function commandToTabScope(command) {
 	const commandMap = {
 		"copy-current-tab": "current",
 		"copy-highlighted-tabs": "highlighted",

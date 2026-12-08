@@ -23,7 +23,7 @@ import {
 /**
  * @typedef {Object} ActionState
  * @property {TabEntry[]} tabs 収集済みタブ一覧。
- * @property {string} collectRange 収集範囲。
+ * @property {string} tabScope タブ収集範囲。
  * @property {string} format 出力フォーマット。
  * @property {"detail" | "compact"} displayMode 表示モード。
  * @property {number|null} tabId ポップアップが表示されているタブのID。
@@ -36,7 +36,7 @@ import {
 const state = {
 	collectedTabs: [],
 	filteredTabs: [],
-	collectRange: "highlighted",
+	tabScope: "highlighted",
 	format: "url",
 	displayMode: "compact",
 	tabId: null,
@@ -80,7 +80,7 @@ function syncFilterState(filterOptions = {}) {
  * DOM要素の参照を保持するオブジェクト。
  */
 const elements = {
-	rangeSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	tabScopeSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
@@ -97,7 +97,7 @@ const elements = {
 
 function bindDomElements() {
 	// Fetch DOM elements after DOMContentLoaded
-	elements.rangeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("rangeSelect");
+	elements.tabScopeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("tabScopeSelect");
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
@@ -112,8 +112,8 @@ function bindDomElements() {
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
 	
 	// Register event listeners if elements exist
-	if (elements.rangeSelect)
-		elements.rangeSelect.addEventListener("change", onRangeSelectChanged);
+	if (elements.tabScopeSelect)
+		elements.tabScopeSelect.addEventListener("change", onTabScopeSelectChanged);
 	if (elements.formatSelect)
 		elements.formatSelect.addEventListener("change", onFormatSelectChanged);
 	if (elements.filterSelect)
@@ -189,7 +189,7 @@ async function initialize() {
 }
 
 /**
- * 現在の収集範囲とフォーマットに基づいて URL を再生成する。
+ * 現在のタブ収集範囲とフォーマットに基づいて URL を再生成する。
  * 対象となるアクティブタブ等の判定基準として、現在のタブIDを含めて要求する。
  *
  * @returns {Promise<void>} 再生成完了時に解決する Promise。
@@ -200,7 +200,7 @@ async function executeUrlCollection() {
 	try {
 		const response = await chrome.runtime.sendMessage({
 			type: "collect",
-			collectRange: state.collectRange,
+			tabScope: state.tabScope,
 			format: state.format,
 			tabId: state.tabId,
 			filterBlankUrls: state.filterBlankUrls,
@@ -247,7 +247,7 @@ async function getStoredData() {
 	return await chrome.storage.local.get({
 		displayMode: "compact",
 		format: "url",
-		collectRange: "highlighted",
+		tabScope: "highlighted",
 		filterBlankUrls: true,
 		filterDuplicateUrls: true,
 		filterSpecialUrls: true,
@@ -267,7 +267,7 @@ async function getStoredData() {
  */
 function loadStateFromAction(actionData) {
 	state.format = actionData.format ?? state.format;
-	state.collectRange = actionData.collectRange ?? state.collectRange;
+	state.tabScope = actionData.tabScope ?? state.tabScope;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -275,9 +275,9 @@ function loadStateFromAction(actionData) {
 		: (Array.isArray(actionData.filteredTabs) ? actionData.filteredTabs : []);
 	state.blankCount = actionData.blankCount ?? 0;
 	
-	const rangeRadio = document.querySelector(`input[name="range"][value="${state.collectRange}"]`);
-	if (rangeRadio)
-		rangeRadio.checked = true;
+	const tabScopeRadio = document.querySelector(`input[name="tabScope"][value="${state.tabScope}"]`);
+	if (tabScopeRadio)
+		tabScopeRadio.checked = true;
 	
 	const formatRadio = document.querySelector(`input[name="format"][value="${state.format}"]`);
 	if (formatRadio)
@@ -445,23 +445,23 @@ async function onCopyButtonClicked() {
 }
 
 /**
- * 収集範囲の選択が変わったときに state と storage を更新し、一覧を再生成する。
+ * タブ収集範囲の選択が変わったときに state と storage を更新し、一覧を再生成する。
  *
  * @param {Event} event changeイベント。
  * @returns {Promise<void>} 更新完了時に解決する Promise。
  */
-async function onRangeSelectChanged(event) {
-	if (event.target.name !== "range")
+async function onTabScopeSelectChanged(event) {
+	if (event.target.name !== "tabScope")
 		return;
 	
-	state.collectRange = event.target.value;
+	state.tabScope = event.target.value;
 	
 	// 最新の動作条件をストレージに記録する
 	// このロジックはサービスワーカー側にも存在するが、
 	// メッセージングに失敗した場合にも設定が確実に反映されるように
 	// ここでも記録を実行する。（未検証）
 	await chrome.storage.local.set({
-		collectRange: state.collectRange,
+		tabScope: state.tabScope,
 	});
 	
 	await executeUrlCollection();
