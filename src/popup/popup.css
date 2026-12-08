@@ -102,6 +102,55 @@ label input {
 	flex-shrink: 0;
 }
 
+.filter-label-row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.filter-label-row label {
+	line-height: 16px;
+}
+
+.help-button {
+	width: 14px;
+	min-height: 14px;
+	height: 14px;
+	padding: 0;
+	border: 1px solid #5f6368;
+	border-radius: 999em;
+	background: transparent;
+	color: #5f6368;
+	font-size: 11px;
+	line-height: 1;
+	box-sizing: border-box;
+	flex-shrink: 0;
+	align-self: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.help-popover {
+	position: fixed;
+	inset: auto 12px 12px auto;
+	width: 280px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 10px 12px;
+	border: 1px solid #dadce0;
+	border-radius: 8px;
+	background: #fff;
+	color: #202124;
+	box-shadow: 0 4px 16px rgba(60, 64, 67, 0.24);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.help-popover p {
+	margin: 4px 0 0;
+}
+
 .label-text {
 	min-width: 0;
 	white-space: normal;
@@ -239,7 +288,8 @@ body.compact #detailControls {
 	}
 
 	legend,
-	.status {
+	.status,
+	.help-button {
 		color: #9aa0a6;
 	}
 
@@ -278,6 +328,12 @@ body.compact #detailControls {
 
 	.settings-icon {
 		filter: invert(1);
+	}
+
+	.help-popover {
+		border-color: #5f6368;
+		background: #292a2d;
+		color: #e8eaed;
 	}
 
 	.status.ok {

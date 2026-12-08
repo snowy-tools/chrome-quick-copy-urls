@@ -93,6 +93,8 @@ const elements = {
 	copyButton: /** @type {HTMLButtonElement|null} */ null,
 	sortButton: /** @type {HTMLButtonElement|null} */ null,
 	reverseButton: /** @type {HTMLButtonElement|null} */ null,
+	nonWebUrlHelpButton: /** @type {HTMLButtonElement|null} */ null,
+	nonWebUrlHelp: /** @type {HTMLElement|null} */ null,
 };
 
 function bindDomElements() {
@@ -110,6 +112,8 @@ function bindDomElements() {
 	elements.copyButton = /** @type {HTMLButtonElement|null} */ document.getElementById("copyButton");
 	elements.sortButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortButton");
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
+	elements.nonWebUrlHelpButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHelpButton");
+	elements.nonWebUrlHelp = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHelp");
 	
 	// Register event listeners if elements exist
 	if (elements.tabScopeSelect)
@@ -132,9 +136,46 @@ function bindDomElements() {
 		elements.sortButton.addEventListener("click", onSortButtonClicked);
 	if (elements.reverseButton)
 		elements.reverseButton.addEventListener("click", onReverseButtonClicked);
+	if (elements.nonWebUrlHelpButton) {
+		elements.nonWebUrlHelpButton.addEventListener("mouseenter", onNonWebUrlHelpOpened);
+		elements.nonWebUrlHelpButton.addEventListener("mouseleave", onNonWebUrlHelpClosed);
+		elements.nonWebUrlHelpButton.addEventListener("focus", onNonWebUrlHelpOpened);
+		elements.nonWebUrlHelpButton.addEventListener("blur", onNonWebUrlHelpClosed);
+		elements.nonWebUrlHelpButton.addEventListener("click", onNonWebUrlHelpOpened);
+	}
 	
 	// Listen for runtime messages to update UI
 	chrome.runtime.onMessage.addListener(onRuntimeMessage);
+}
+
+/**
+ * 非Web URLフィルターの説明ポップオーバーを表示する。
+ */
+function onNonWebUrlHelpOpened() {
+	if (!elements.nonWebUrlHelp || !elements.nonWebUrlHelpButton)
+		return;
+
+	if (typeof elements.nonWebUrlHelp.showPopover === "function") {
+		if (!elements.nonWebUrlHelp.matches(":popover-open"))
+			elements.nonWebUrlHelp.showPopover();
+
+		elements.nonWebUrlHelpButton.setAttribute("aria-expanded", "true");
+	}
+}
+
+/**
+ * 非Web URLフィルターの説明ポップオーバーを閉じる。
+ */
+function onNonWebUrlHelpClosed() {
+	if (!elements.nonWebUrlHelp || !elements.nonWebUrlHelpButton)
+		return;
+
+	if (typeof elements.nonWebUrlHelp.hidePopover === "function") {
+		if (elements.nonWebUrlHelp.matches(":popover-open"))
+			elements.nonWebUrlHelp.hidePopover();
+
+		elements.nonWebUrlHelpButton.setAttribute("aria-expanded", "false");
+	}
 }
 
 /**
