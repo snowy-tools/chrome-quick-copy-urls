@@ -133,10 +133,15 @@ label input {
 
 .help-popover {
 	position: fixed;
-	inset: auto 12px 12px auto;
+	inset: auto;
+	top: 12px;
+	left: 12px;
 	width: 280px;
+	max-width: calc(100vw - 24px);
+	max-height: calc(100vh - 24px);
 	box-sizing: border-box;
 	margin: 0;
+	overflow: auto;
 	padding: 10px 12px;
 	border: 1px solid #dadce0;
 	border-radius: 8px;
