@@ -151,13 +151,37 @@ function bindDomElements() {
 /**
  * 非Web URLフィルターの説明ポップオーバーを表示する。
  */
-function onNonWebUrlHelpOpened() {
+function onNonWebUrlHelpOpened(event) {
 	if (!elements.nonWebUrlHelp || !elements.nonWebUrlHelpButton)
 		return;
 
 	if (typeof elements.nonWebUrlHelp.showPopover === "function") {
-		if (!elements.nonWebUrlHelp.matches(":popover-open"))
+		if (!elements.nonWebUrlHelp.matches(":popover-open")) {
+			const gap = 12;
+			const buttonRect = elements.nonWebUrlHelpButton.getBoundingClientRect();
+			const pointerTriggered = event instanceof MouseEvent
+				&& (event.type === "mouseenter" || (event.type === "click" && event.detail > 0));
+			const anchorX = pointerTriggered ? event.clientX : buttonRect.right;
+			const anchorY = pointerTriggered ? event.clientY : buttonRect.bottom;
+
+			elements.nonWebUrlHelp.style.left = `${anchorX + gap}px`;
+			elements.nonWebUrlHelp.style.top = `${anchorY + gap}px`;
 			elements.nonWebUrlHelp.showPopover();
+
+			const popoverRect = elements.nonWebUrlHelp.getBoundingClientRect();
+			let left = anchorX + gap;
+			let top = anchorY + gap;
+
+			if (left + popoverRect.width > window.innerWidth - gap)
+				left = anchorX - popoverRect.width - gap;
+			if (top + popoverRect.height > window.innerHeight - gap)
+				top = anchorY - popoverRect.height - gap;
+
+			left = Math.max(gap, Math.min(left, window.innerWidth - popoverRect.width - gap));
+			top = Math.max(gap, Math.min(top, window.innerHeight - popoverRect.height - gap));
+			elements.nonWebUrlHelp.style.left = `${left}px`;
+			elements.nonWebUrlHelp.style.top = `${top}px`;
+		}
 
 		elements.nonWebUrlHelpButton.setAttribute("aria-expanded", "true");
 	}
