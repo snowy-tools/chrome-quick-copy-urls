@@ -75,7 +75,10 @@
 					</fieldset>
 					<fieldset id="decodeSelect">
 						<legend>Other Options</legend>
-						<label><input type="checkbox" name="decodeUrls"> Decode URLs</label>
+						<div class="filter-label-row">
+							<label><input type="checkbox" name="decodeUrls"> Decode URLs</label>
+							<button id="decodeUrlHintButton" class="hint-button" type="button" aria-label="About Decode URLs" aria-describedby="decodeUrlHint" aria-expanded="false">?</button>
+						</div>
 						<div class="title-whitespace-row">
 							<label for="titleWhitespaceMode">Whitespace:</label>
 							<select id="titleWhitespaceMode" name="titleWhitespaceMode">
@@ -83,6 +86,7 @@
 								<option value="replace">Replace with spaces</option>
 								<option value="escape">Escape with backslashes</option>
 							</select>
+							<button id="titleWhitespaceHintButton" class="hint-button" type="button" aria-label="About Whitespace" aria-describedby="titleWhitespaceHint" aria-expanded="false">?</button>
 						</div>
 					</fieldset>
 				</div>
@@ -98,6 +102,12 @@
 
 	<div id="nonWebUrlHint" class="hint-popover" role="tooltip" popover>
 		<p>Skip URLs such as chrome://, devtools://, edge://, about:, data:, file:, javascript:.</p>
+	</div>
+	<div id="decodeUrlHint" class="hint-popover" role="tooltip" popover>
+		<p>Convert percent-encoded characters in URLs to readable characters for the output. For example, %20 becomes a space.</p>
+	</div>
+	<div id="titleWhitespaceHint" class="hint-popover" role="tooltip" popover>
+		<p>Choose how tab characters and line breaks in tab titles are handled in the output: keep them, replace them with spaces, or escape them with backslashes.</p>
 	</div>
 
 	<script type="module" src="popup.js"></script>

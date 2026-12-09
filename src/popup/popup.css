@@ -120,6 +120,7 @@ label input {
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
+	flex-wrap: nowrap;
 }
 
 .title-whitespace-row label {

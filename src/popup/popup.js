@@ -112,9 +112,15 @@ const elements = {
 	reverseButton: /** @type {HTMLButtonElement|null} */ null,
 	nonWebUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
 	nonWebUrlHint: /** @type {HTMLElement|null} */ null,
+	decodeUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
+	decodeUrlHint: /** @type {HTMLElement|null} */ null,
+	titleWhitespaceHintButton: /** @type {HTMLButtonElement|null} */ null,
+	titleWhitespaceHint: /** @type {HTMLElement|null} */ null,
 };
 
 let nonWebUrlHintPinned = false;
+let decodeUrlHintPinned = false;
+let titleWhitespaceHintPinned = false;
 
 function bindDomElements() {
 	// Fetch DOM elements after DOMContentLoaded
@@ -137,6 +143,10 @@ function bindDomElements() {
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
 	elements.nonWebUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHintButton");
 	elements.nonWebUrlHint = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHint");
+	elements.decodeUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("decodeUrlHintButton");
+	elements.decodeUrlHint = /** @type {HTMLElement|null} */ document.getElementById("decodeUrlHint");
+	elements.titleWhitespaceHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("titleWhitespaceHintButton");
+	elements.titleWhitespaceHint = /** @type {HTMLElement|null} */ document.getElementById("titleWhitespaceHint");
 	
 	// Register event listeners if elements exist
 	if (elements.tabScopeSelect)
@@ -175,6 +185,22 @@ function bindDomElements() {
 	}
 	if (elements.nonWebUrlHint)
 		elements.nonWebUrlHint.addEventListener("toggle", onNonWebUrlHintPopoverToggled);
+	if (elements.decodeUrlHintButton) {
+		elements.decodeUrlHintButton.addEventListener("mouseenter", onDecodeUrlHintHovered);
+		elements.decodeUrlHintButton.addEventListener("mouseleave", onDecodeUrlHintUnhovered);
+		elements.decodeUrlHintButton.addEventListener("focusout", onDecodeUrlHintUnfocused);
+		elements.decodeUrlHintButton.addEventListener("click", onDecodeUrlHintToggled);
+	}
+	if (elements.decodeUrlHint)
+		elements.decodeUrlHint.addEventListener("toggle", onDecodeUrlHintPopoverToggled);
+	if (elements.titleWhitespaceHintButton) {
+		elements.titleWhitespaceHintButton.addEventListener("mouseenter", onTitleWhitespaceHintHovered);
+		elements.titleWhitespaceHintButton.addEventListener("mouseleave", onTitleWhitespaceHintUnhovered);
+		elements.titleWhitespaceHintButton.addEventListener("focusout", onTitleWhitespaceHintUnfocused);
+		elements.titleWhitespaceHintButton.addEventListener("click", onTitleWhitespaceHintToggled);
+	}
+	if (elements.titleWhitespaceHint)
+		elements.titleWhitespaceHint.addEventListener("toggle", onTitleWhitespaceHintPopoverToggled);
 	
 	// Listen for runtime messages to update UI
 	chrome.runtime.onMessage.addListener(onRuntimeMessage);
@@ -216,23 +242,114 @@ function onNonWebUrlHintPopoverToggled(event) {
 }
 
 function showNonWebUrlHint(event) {
-	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
+	showHint(event, elements.nonWebUrlHintButton, elements.nonWebUrlHint);
+}
+
+function hideNonWebUrlHint() {
+	nonWebUrlHintPinned = false;
+	hideHint(elements.nonWebUrlHintButton, elements.nonWebUrlHint);
+}
+
+function onDecodeUrlHintHovered(event) {
+	if (!decodeUrlHintPinned)
+		showDecodeUrlHint(event);
+}
+
+function onDecodeUrlHintUnhovered() {
+	hideDecodeUrlHint();
+}
+
+function onDecodeUrlHintUnfocused() {
+	hideDecodeUrlHint();
+}
+
+function onDecodeUrlHintToggled(event) {
+	decodeUrlHintPinned = !decodeUrlHintPinned;
+
+	if (decodeUrlHintPinned)
+		showDecodeUrlHint(event);
+	else
+		hideDecodeUrlHint();
+}
+
+function onDecodeUrlHintPopoverToggled(event) {
+	if (event.newState === "closed") {
+		decodeUrlHintPinned = false;
+		elements.decodeUrlHintButton?.setAttribute("aria-expanded", "false");
+		return;
+	}
+
+	elements.decodeUrlHintButton?.setAttribute("aria-expanded", "true");
+}
+
+function showDecodeUrlHint(event) {
+	showHint(event, elements.decodeUrlHintButton, elements.decodeUrlHint);
+}
+
+function hideDecodeUrlHint() {
+	decodeUrlHintPinned = false;
+	hideHint(elements.decodeUrlHintButton, elements.decodeUrlHint);
+}
+
+function onTitleWhitespaceHintHovered(event) {
+	if (!titleWhitespaceHintPinned)
+		showTitleWhitespaceHint(event);
+}
+
+function onTitleWhitespaceHintUnhovered() {
+	hideTitleWhitespaceHint();
+}
+
+function onTitleWhitespaceHintUnfocused() {
+	hideTitleWhitespaceHint();
+}
+
+function onTitleWhitespaceHintToggled(event) {
+	titleWhitespaceHintPinned = !titleWhitespaceHintPinned;
+
+	if (titleWhitespaceHintPinned)
+		showTitleWhitespaceHint(event);
+	else
+		hideTitleWhitespaceHint();
+}
+
+function onTitleWhitespaceHintPopoverToggled(event) {
+	if (event.newState === "closed") {
+		titleWhitespaceHintPinned = false;
+		elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "false");
+		return;
+	}
+
+	elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "true");
+}
+
+function showTitleWhitespaceHint(event) {
+	showHint(event, elements.titleWhitespaceHintButton, elements.titleWhitespaceHint);
+}
+
+function hideTitleWhitespaceHint() {
+	titleWhitespaceHintPinned = false;
+	hideHint(elements.titleWhitespaceHintButton, elements.titleWhitespaceHint);
+}
+
+function showHint(event, button, popover) {
+	if (!popover || !button)
 		return;
 
-	if (typeof elements.nonWebUrlHint.showPopover === "function") {
-		if (!elements.nonWebUrlHint.matches(":popover-open")) {
+	if (typeof popover.showPopover === "function") {
+		if (!popover.matches(":popover-open")) {
 			const gap = 12;
-			const buttonRect = elements.nonWebUrlHintButton.getBoundingClientRect();
+			const buttonRect = button.getBoundingClientRect();
 			const pointerTriggered = event instanceof MouseEvent
 				&& event.type === "mouseenter";
 			const anchorX = pointerTriggered ? event.clientX : buttonRect.right;
 			const anchorY = pointerTriggered ? event.clientY : buttonRect.bottom;
 
-			elements.nonWebUrlHint.style.left = `${anchorX + gap}px`;
-			elements.nonWebUrlHint.style.top = `${anchorY + gap}px`;
-			elements.nonWebUrlHint.showPopover();
+			popover.style.left = `${anchorX + gap}px`;
+			popover.style.top = `${anchorY + gap}px`;
+			popover.showPopover();
 
-			const popoverRect = elements.nonWebUrlHint.getBoundingClientRect();
+			const popoverRect = popover.getBoundingClientRect();
 			let left = anchorX + gap;
 			let top = anchorY + gap;
 
@@ -243,25 +360,23 @@ function showNonWebUrlHint(event) {
 
 			left = Math.max(gap, Math.min(left, window.innerWidth - popoverRect.width - gap));
 			top = Math.max(gap, Math.min(top, window.innerHeight - popoverRect.height - gap));
-			elements.nonWebUrlHint.style.left = `${left}px`;
-			elements.nonWebUrlHint.style.top = `${top}px`;
+			popover.style.left = `${left}px`;
+			popover.style.top = `${top}px`;
 		}
 
-		elements.nonWebUrlHintButton.setAttribute("aria-expanded", "true");
+		button.setAttribute("aria-expanded", "true");
 	}
 }
 
-function hideNonWebUrlHint() {
-	if (!elements.nonWebUrlHint || !elements.nonWebUrlHintButton)
+function hideHint(button, popover) {
+	if (!popover || !button)
 		return;
 
-	nonWebUrlHintPinned = false;
+	if (typeof popover.hidePopover === "function") {
+		if (popover.matches(":popover-open"))
+			popover.hidePopover();
 
-	if (typeof elements.nonWebUrlHint.hidePopover === "function") {
-		if (elements.nonWebUrlHint.matches(":popover-open"))
-			elements.nonWebUrlHint.hidePopover();
-
-		elements.nonWebUrlHintButton.setAttribute("aria-expanded", "false");
+		button.setAttribute("aria-expanded", "false");
 	}
 }
 
