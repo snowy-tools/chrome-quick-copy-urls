@@ -42,6 +42,14 @@ test("unsupported format falls back to one URL per line", () => {
 	);
 });
 
+test("title whitespace modes preserve, replace, or escape control characters", () => {
+	const tabs = [{ title: "Alpha\tBeta\r\nGamma", url: "https://example.com" }];
+
+	assert.equal(formatUrlList(tabs, "csv", "preserve"), '"Alpha\tBeta\r\nGamma",https://example.com\n');
+	assert.equal(formatUrlList(tabs, "csv", "replace"), "Alpha Beta Gamma,https://example.com\n");
+	assert.equal(formatUrlList(tabs, "csv", "escape"), "Alpha\\tBeta\\r\\nGamma,https://example.com\n");
+});
+
 test("sortLines supports alphabetic and natural ordering", () => {
 	const lines = ["item10", "Item2", "item1"];
 

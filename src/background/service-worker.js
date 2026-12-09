@@ -67,6 +67,7 @@ const DEFAULT_PREFERENCES = {
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
 	decodeUrls: false,
+	titleWhitespaceMode: "preserve",
 };
 
 /**
@@ -79,7 +80,18 @@ const DEFAULT_LAST_CONDITION = {
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
 	decodeUrls: false,
+	titleWhitespaceMode: "preserve",
 };
+
+/**
+ * タイトルの空白文字処理モードを正規化する。
+ *
+ * @param {unknown} mode 保存値。
+ * @returns {"preserve"|"replace"|"escape"} 正規化済みモード。
+ */
+function normalizeTitleWhitespaceMode(mode) {
+	return mode === "replace" || mode === "escape" ? mode : "preserve";
+}
 
 /**
  * 収集処理で扱うフィルタ設定を正規化する。
@@ -114,6 +126,7 @@ async function initializeStorageDefaults() {
 		format: current.format ?? DEFAULT_LAST_CONDITION.format,
 		tabScope: current.tabScope ?? current.collectRange ?? DEFAULT_LAST_CONDITION.tabScope,
 		...normalizedFilters,
+		titleWhitespaceMode: normalizeTitleWhitespaceMode(current.titleWhitespaceMode),
 	});
 
 	await chrome.storage.local.remove(["actionButtonCollectRange", "collectRange"]);
@@ -146,6 +159,7 @@ async function onActionClicked(tab) {
 		true,
 		tab.id,
 		filterOptions,
+		normalizeTitleWhitespaceMode(data.titleWhitespaceMode),
 	);
 	await openPopup();
 }
@@ -187,6 +201,7 @@ async function onCommand(command, tab) {
 		true,
 		targetTabId,
 		filterOptions,
+		normalizeTitleWhitespaceMode(data.titleWhitespaceMode),
 	);
 	await openPopup();
 }
@@ -224,6 +239,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
 		},
+		normalizeTitleWhitespaceMode(message.titleWhitespaceMode),
 	).then(sendResponse, (error) => {
 		sendResponse({
 			ok: false,
@@ -249,11 +265,12 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}) {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, titleWhitespaceMode = "preserve") {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
+	titleWhitespaceMode = normalizeTitleWhitespaceMode(titleWhitespaceMode);
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
 	try {
@@ -265,6 +282,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			tabScope: normalizedScope,
 			format,
 			...filterSettings,
+			titleWhitespaceMode,
 		});
 		
 		let isSuccess = true;
@@ -277,7 +295,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterSpecialUrls,
 			decodeUrls,
 		});
-		const text = formatUrlList(data.filteredTabs, format);
+		const text = formatUrlList(data.filteredTabs, format, titleWhitespaceMode);
 		
 		const actionState = {
 			id: crypto.randomUUID(),
@@ -287,6 +305,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterDuplicateUrls,
 			filterSpecialUrls,
 			decodeUrls,
+			titleWhitespaceMode,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,

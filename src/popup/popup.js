@@ -47,6 +47,7 @@ const state = {
 	filterSpecialUrls: true,
 	decodeUrls: false,
 	sortMode: "alphabetic",
+	titleWhitespaceMode: "preserve",
 	compactTextareaHeightLines: 3.0,
 };
 
@@ -55,6 +56,16 @@ const FILTER_CHECKBOX_NAMES = [
 	"filterDuplicateUrls",
 	"filterSpecialUrls",
 ];
+
+/**
+ * タイトルの空白文字処理モードを正規化する。
+ *
+ * @param {unknown} mode 保存値。
+ * @returns {"preserve"|"replace"|"escape"} 正規化済みモード。
+ */
+function normalizeTitleWhitespaceMode(mode) {
+	return mode === "replace" || mode === "escape" ? mode : "preserve";
+}
 
 /**
  * フィルタ設定を state に対して同期する。
@@ -86,6 +97,7 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	titleWhitespaceSelect: /** @type {HTMLSelectElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -110,6 +122,7 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
+	elements.titleWhitespaceSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("titleWhitespaceMode");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -134,6 +147,8 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
+	if (elements.titleWhitespaceSelect)
+		elements.titleWhitespaceSelect.addEventListener("change", onTitleWhitespaceModeChanged);
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
@@ -273,10 +288,15 @@ async function initialize() {
 	state.displayMode = displayMode;
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
 	state.sortMode = data.sortMode === "natural" ? "natural" : "alphabetic";
+	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(data.titleWhitespaceMode);
+	if (elements.titleWhitespaceSelect)
+		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
+	if (elements.titleWhitespaceSelect)
+		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
 	updateSortModeUi();
 	applyDisplayMode(displayMode);
 	
@@ -322,6 +342,7 @@ async function executeUrlCollection() {
 			filterDuplicateUrls: state.filterDuplicateUrls,
 			filterSpecialUrls: state.filterSpecialUrls,
 			decodeUrls: state.decodeUrls,
+			titleWhitespaceMode: state.titleWhitespaceMode,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
@@ -368,6 +389,7 @@ async function getStoredData() {
 		filterSpecialUrls: true,
 		decodeUrls: false,
 		sortMode: "alphabetic",
+		titleWhitespaceMode: "preserve",
 		compactTextareaHeightLines: 3.0,
 	});
 }
@@ -384,6 +406,9 @@ async function getStoredData() {
 function loadStateFromAction(actionData) {
 	state.format = actionData.format ?? state.format;
 	state.tabScope = actionData.tabScope ?? state.tabScope;
+	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(actionData.titleWhitespaceMode ?? state.titleWhitespaceMode);
+	if (elements.titleWhitespaceSelect)
+		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -462,7 +487,7 @@ function reapplyFilterTabs() {
 	
 	if (elements.urlList)
 		// フォーマットの実行とUIへの反映
-		elements.urlList.value = formatUrlList(filteredTabs, state.format);
+		elements.urlList.value = formatUrlList(filteredTabs, state.format, state.titleWhitespaceMode);
 	
 	showStatus({
 		ok: true,
@@ -625,6 +650,22 @@ async function onDecodeSelectChanged(event) {
 }
 
 /**
+ * タイトル内のタブ文字・改行の出力方法を変更する。
+ *
+ * @param {Event} event changeイベント。
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function onTitleWhitespaceModeChanged(event) {
+	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(event.target.value);
+
+	await chrome.storage.local.set({
+		titleWhitespaceMode: state.titleWhitespaceMode,
+	});
+
+	reapplyFilterTabs();
+}
+
+/**
  * ソート方式の選択が変わったときに state と storage を更新する。
  *
  * @param {Event} event changeイベント。
@@ -743,7 +784,7 @@ async function onFormatSelectChanged(event) {
 	
 	// URLの再収集を行わず、既知のURLをもとにテキストを再フォーマットする
 	const filteredTabs = state.filteredTabs;
-	elements.urlList.value = formatUrlList(filteredTabs, state.format);
+	elements.urlList.value = formatUrlList(filteredTabs, state.format, state.titleWhitespaceMode);
 	
 	showStatus({
 		ok: true,
