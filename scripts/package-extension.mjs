@@ -39,6 +39,10 @@ function copyRequiredAssetsFromManifest() {
     'assets/ui-icons/list_arrow_48dp_000000_FILL1_wght500_GRAD200_opsz24.png',
     'assets/ui-icons/swap_vert_48dp_000000_FILL1_wght400_GRAD200_opsz24.png',
     'assets/ui-icons/refresh_48dp_000000_FILL1_wght500_GRAD200_opsz24.png',
+    'assets/ui-icons/alphabetic_sort_48.png',
+    'assets/ui-icons/numeric_sort_48.png',
+    'assets/ui-icons/atoz_48.png',
+    'assets/ui-icons/1to9_48.png',
   ];
   for (const iconPath of popupIconPaths) {
     const sourcePath = path.resolve(rootDir, iconPath);

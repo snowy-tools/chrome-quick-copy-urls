@@ -231,6 +231,78 @@ body.compact textarea {
 	justify-content: flex-end;
 }
 
+.sort-control {
+	display: flex;
+	align-items: stretch;
+}
+
+.sort-control button {
+	min-height: 32px;
+}
+
+.sort-control .sort-primary {
+	padding: 0 8px;
+	border-radius: 7px 0 0 7px;
+}
+
+.sort-control .sort-menu-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 8px;
+	border-left: 0;
+	border-radius: 0 7px 7px 0;
+	font-size: 12px;
+}
+
+.sort-mode-icon {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+}
+
+.sort-mode-menu {
+	position: fixed;
+	inset: auto;
+	width: 160px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 6px;
+	border: 1px solid #dadce0;
+	border-radius: 8px;
+	background: #fff;
+	color: #202124;
+	box-shadow: 0 4px 16px rgba(60, 64, 67, 0.24);
+}
+
+.sort-mode-menu-title {
+	padding: 4px 8px 6px;
+	color: #5f6368;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.sort-mode-menu label {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 32px;
+	padding: 6px 8px;
+	border-radius: 6px;
+	font-size: 13px;
+}
+
+.sort-mode-option-icon {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+	flex-shrink: 0;
+}
+
+.sort-mode-menu label:hover,
+.sort-mode-menu label:has(input:checked) {
+	background: #e8f0fe;
+}
+
 button {
 	min-height: 32px;
 	padding: 0 12px;
@@ -364,6 +436,29 @@ body.compact #detailControls {
 	textarea {
 		background: #292a2d;
 		color: #e8eaed;
+	}
+
+	.sort-mode-menu {
+		border-color: #5f6368;
+		background: #292a2d;
+		color: #e8eaed;
+	}
+
+	.sort-mode-menu-title {
+		color: #9aa0a6;
+	}
+
+	.sort-mode-icon {
+		filter: invert(1);
+	}
+
+	.sort-mode-option-icon {
+		filter: invert(1);
+	}
+
+	.sort-mode-menu label:hover,
+	.sort-mode-menu label:has(input:checked) {
+		background: #3c4043;
 	}
 
 	textarea {

@@ -6,6 +6,7 @@
 
 import { formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
+import { sortLines } from "../shared/sorter.js";
 import {
 	buildFilteredMessage,
 	buildFormattedMessage,
@@ -45,6 +46,7 @@ const state = {
 	filterDuplicateUrls: true,
 	filterSpecialUrls: true,
 	decodeUrls: false,
+	sortMode: "alphabetic",
 	compactTextareaHeightLines: 3.0,
 };
 
@@ -84,6 +86,9 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
+	sortModeMenu: /** @type {HTMLElement|null} */ null,
+	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
 	urlList: /** @type {HTMLTextAreaElement|null} */ null,
 	statusLabel: /** @type {HTMLElement|null} */ null,
 	detailControls: /** @type {HTMLElement|null} */ null,
@@ -105,6 +110,9 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
+	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
+	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
+	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
 	elements.urlList = /** @type {HTMLTextAreaElement|null} */ document.getElementById("urlList");
 	elements.statusLabel = /** @type {HTMLElement|null} */ document.getElementById("statusLabel");
 	elements.detailControls = /** @type {HTMLElement|null} */ document.getElementById("detailControls");
@@ -126,6 +134,12 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
+	if (elements.sortModeMenu) {
+		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
+		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
+	}
+	if (elements.sortMenuButton)
+		elements.sortMenuButton.addEventListener("click", onSortMenuButtonClicked);
 	if (elements.refreshButton)
 		elements.refreshButton.addEventListener("click", onRefreshButtonClicked);
 	if (elements.copyButton)
@@ -258,10 +272,12 @@ async function initialize() {
 	const displayMode = data.displayMode;
 	state.displayMode = displayMode;
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
+	state.sortMode = data.sortMode === "natural" ? "natural" : "alphabetic";
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
+	updateSortModeUi();
 	applyDisplayMode(displayMode);
 	
 	// ポップアップが存在するウィンドウのアクティブタブを取得する
@@ -351,6 +367,7 @@ async function getStoredData() {
 		filterDuplicateUrls: true,
 		filterSpecialUrls: true,
 		decodeUrls: false,
+		sortMode: "alphabetic",
 		compactTextareaHeightLines: 3.0,
 	});
 }
@@ -607,6 +624,106 @@ async function onDecodeSelectChanged(event) {
 	reapplyFilterTabs();
 }
 
+/**
+ * ソート方式の選択が変わったときに state と storage を更新する。
+ *
+ * @param {Event} event changeイベント。
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function onSortSelectChanged(event) {
+	if (event.target.name !== "sortMode")
+		return;
+
+	state.sortMode = event.target.value === "natural" ? "natural" : "alphabetic";
+	updateSortModeUi();
+
+	await chrome.storage.local.set({
+		sortMode: state.sortMode,
+	});
+
+	if (elements.sortModeMenu?.matches(":popover-open"))
+		elements.sortModeMenu.hidePopover();
+}
+
+/**
+ * ポップオーバーの開閉状態をボタンへ反映する。
+ *
+ * @param {Event} event toggleイベント。
+ */
+function onSortModeMenuToggled(event) {
+	const opened = event.newState === "open";
+	elements.sortMenuButton?.setAttribute("aria-expanded", String(opened));
+
+	if (opened)
+		positionSortModeMenu();
+}
+
+/**
+ * ソート基準メニューの位置をボタン直下に合わせる。
+ */
+function positionSortModeMenu() {
+	if (!elements.sortModeMenu || !elements.sortMenuButton)
+		return;
+
+	const gap = 6;
+	const buttonRect = elements.sortMenuButton.getBoundingClientRect();
+	elements.sortModeMenu.style.left = `${buttonRect.right}px`;
+	elements.sortModeMenu.style.top = `${buttonRect.bottom + gap}px`;
+
+	const menuRect = elements.sortModeMenu.getBoundingClientRect();
+	let left = buttonRect.right - menuRect.width;
+	let top = buttonRect.bottom + gap;
+
+	if (left < gap)
+		left = gap;
+	if (left + menuRect.width > window.innerWidth - gap)
+		left = window.innerWidth - menuRect.width - gap;
+	if (top + menuRect.height > window.innerHeight - gap)
+		top = Math.max(gap, buttonRect.top - menuRect.height - gap);
+
+	elements.sortModeMenu.style.left = `${left}px`;
+	elements.sortModeMenu.style.top = `${top}px`;
+}
+
+/**
+ * ソート基準メニューボタンと選択メニューの表示を現在の state に同期する。
+ */
+function updateSortModeUi() {
+	const natural = state.sortMode === "natural";
+	const modeLabel = natural ? "Natural" : "Alphabetic";
+
+	if (elements.sortModeIcon)
+		elements.sortModeIcon.src = natural
+			? "../../assets/ui-icons/numeric_sort_48.png"
+			: "../../assets/ui-icons/alphabetic_sort_48.png";
+
+	for (const radio of document.querySelectorAll('input[name="sortMode"]')) {
+		const checked = radio.value === state.sortMode;
+		radio.checked = checked;
+		radio.parentElement?.setAttribute("aria-checked", String(checked));
+	}
+
+	if (elements.sortButton) {
+		elements.sortButton.title = `Sort URLs ${natural ? "naturally" : "alphabetically"}`;
+		elements.sortButton.setAttribute("aria-label", elements.sortButton.title);
+	}
+
+	if (elements.sortMenuButton) {
+		elements.sortMenuButton.title = "Choose sort mode";
+		elements.sortMenuButton.setAttribute("aria-label", `Choose sort mode (${modeLabel})`);
+	}
+}
+
+/**
+ * メニューボタンからポップオーバーを開き、位置を再計算する。
+ */
+function onSortMenuButtonClicked() {
+	requestAnimationFrame(() => {
+		if (elements.sortModeMenu?.matches(":popover-open"))
+			positionSortModeMenu();
+	});
+}
+
 /** 
  * 出力フォーマットの選択が変わったときに state と UI を更新する。
  *
@@ -672,7 +789,7 @@ function onSortButtonClicked() {
 	const text = elements.urlList.value;
 	const lines = text.split(/\r?\n|\n?\r/);
 	const nonEmptyLines = lines.filter(line => line.trim() !== "");
-	const sortedLines = [...nonEmptyLines].sort();
+	const sortedLines = sortLines(nonEmptyLines, state.sortMode);
 	
 	elements.urlList.value = sortedLines.join("\n");
 	

@@ -42,7 +42,7 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 
 - Choose which tabs to collect and the output format interactively.
 - Optionally enable **Decode URLs** to decode percent-encoded characters for copy.
-- **Sort / Reverse order**: rearrange the collected URL list.
+- **Sort / Reverse order**: rearrange the collected URL list using the alphabetic or natural mode shown beside the sort button.
 - **Refresh / Copy**: refresh the list and copy it manually after changing options.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.

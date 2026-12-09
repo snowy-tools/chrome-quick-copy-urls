@@ -23,9 +23,14 @@
 		<section id="detailControls">
 			<div class="actions-row">
 				<div class="actions actions-left">
-					<button id="sortButton" type="button" title="Sort URLs" aria-label="Sort URLs">
-						<img class="action-icon" src="../../assets/ui-icons/list_arrow_48dp_000000_FILL1_wght500_GRAD200_opsz48.png" alt="">
-					</button>
+					<div class="sort-control">
+						<button id="sortButton" class="sort-primary" type="button" title="Sort URLs alphabetically" aria-label="Sort URLs alphabetically">
+							<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/alphabetic_sort_48.png" alt="">
+						</button>
+						<button id="sortMenuButton" class="sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false">
+							<span aria-hidden="true">&#9660;</span>
+						</button>
+					</div>
 					<button id="reverseButton" type="button" title="Reverse order" aria-label="Reverse order">
 						<img class="action-icon" src="../../assets/ui-icons/swap_vert_48dp_000000_FILL1_wght500_GRAD200_opsz48.png" alt="">
 					</button>
@@ -76,6 +81,12 @@
 			</div>
 		</section>
 	</main>
+
+	<div id="sortModeMenu" class="sort-mode-menu" role="menu" popover>
+		<p class="sort-mode-menu-title">Sort mode</p>
+		<label role="menuitemradio" aria-checked="true"><input type="radio" name="sortMode" value="alphabetic" checked><img class="sort-mode-option-icon" src="../../assets/ui-icons/atoz_48.png" alt=""> Alphabetic</label>
+		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="natural"><img class="sort-mode-option-icon" src="../../assets/ui-icons/1to9_48.png" alt=""> Natural</label>
+	</div>
 
 	<div id="nonWebUrlHint" class="hint-popover" role="tooltip" popover>
 		<p>Skip URLs such as chrome://, devtools://, edge://, about:, data:, file:, javascript:.</p>

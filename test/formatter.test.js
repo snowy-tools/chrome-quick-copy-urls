@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { formatUrlList } from "../src/shared/formatter.js";
+import { sortLines } from "../src/shared/sorter.js";
 
 test("CSV and TSV escape delimiters and quotes", () => {
 	const tabs = [
@@ -39,4 +40,11 @@ test("unsupported format falls back to one URL per line", () => {
 		formatUrlList([{ title: "Example", url: "https://example.com" }], "unknown"),
 		"https://example.com\n",
 	);
+});
+
+test("sortLines supports alphabetic and natural ordering", () => {
+	const lines = ["item10", "Item2", "item1"];
+
+	assert.deepEqual(sortLines(lines), ["Item2", "item1", "item10"]);
+	assert.deepEqual(sortLines(lines, "natural"), ["item1", "Item2", "item10"]);
 });
