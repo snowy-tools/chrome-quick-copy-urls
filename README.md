@@ -23,6 +23,9 @@ The quick access to key features and a clean UI makes collecting tab information
 - **Multiple output formats:** URL list, TSV, CSV, JSON, Markdown, and HTML.
 - **Optional URL filters:** Exclude blank, duplicate, and non-web URLs.
 - **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
+- **Natural sorting:** Choose alphabetic or natural sort order for the collected URLs.
+- **Title whitespace handling:** Preserve, replace, or backslash-escape tab characters and line breaks in tab titles.
+- **CSV/TSV escaping:** Quote and escape title and URL cells when needed so spreadsheet software receives valid rows.
 
 ## Usage
 
@@ -41,9 +44,10 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 ### Popup
 
 - Choose which tabs to collect and the output format interactively.
-- Optionally enable **Decode URLs** to decode percent-encoded characters for copy.
+- **Refresh / Copy**: re-collect URLs and copy it manually after changing settings.
 - **Sort / Reverse order**: rearrange the collected URL list using the alphabetic or natural mode shown beside the sort button.
-- **Refresh / Copy**: refresh the list and copy it manually after changing options.
+- **Decode URLs (optional)**: convert percent-encoded characters in URLs for copy. Use the hint button for details.
+- **Escape whitespace in titles (optional)**: choose whether tab characters and line breaks in tab titles are preserved, replaced with spaces, or escaped with backslashes. Use the hint button for details.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.
 
@@ -53,7 +57,9 @@ The popup lets you exclude:
 
 - Blank URLs
 - Duplicate URLs
-- Special URLs such as `chrome://`, `about:`, `data:`, `file:`, and similar non-web URLs
+- Non-web URLs such as `chrome://`, `about:`, `data:`, `file:`, and similar special URLs
+
+The hint button beside **Exclude non-web URLs** describes the excluded URL types.
 
 ### Settings
 
@@ -74,9 +80,9 @@ The popup lets you exclude:
 
 ## Project links
 
-- Repository: https://github.com/snowy-tools/chrome-quick-url-copy
+- Repository: https://github.com/snowy-tools/chrome-quick-copy-urls
 - Privacy policy source: `store/privacy-policy.md`
-- Support: https://github.com/snowy-tools/chrome-quick-url-copy/issues
+- Support: https://github.com/snowy-tools/chrome-quick-copy-urls/issues
 
 ## Install
 
@@ -87,13 +93,13 @@ Install Quick Copy URLs from the [Chrome Web Store](https://chromewebstore.googl
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/snowy-tools/chrome-quick-url-copy
+git clone https://github.com/snowy-tools/chrome-quick-copy-urls
 ```
 
 2. Open `chrome://extensions/`.
 3. Enable **Developer mode**.
 4. Click **Load unpacked**.
-5. Select the `chrome-quick-url-copy` project directory.
+5. Select the `chrome-quick-copy-urls` project directory.
 
 ## Release workflow
 
@@ -114,6 +120,6 @@ This avoids ad-hoc `chore: prepare release` / `chore: retry release` commits pur
 - It requests these permissions: `tabs`, `storage`, `clipboardWrite`, and `offscreen`.
 - No host permissions are requested, and the extension uses Chrome's tabs API without reading page contents.
 - Clipboard writes are handled through the offscreen document required by Manifest V3.
-- Popup display mode, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, and collection results are held temporarily in memory and are not persisted there.
+- Popup display mode, sort mode, title whitespace handling, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, and collection results are held temporarily in memory and are not persisted there.
 - When you copy a collection, its generated text is written to the system clipboard.
 - The popup and background script share the same collection logic, so the current text area and the last action state stay in sync.
