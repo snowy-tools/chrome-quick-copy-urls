@@ -76,12 +76,14 @@
 					<fieldset id="decodeSelect">
 						<legend>Other Options</legend>
 						<label><input type="checkbox" name="decodeUrls"> Decode URLs</label>
-						<label for="titleWhitespaceMode">Whitespace in titles:</label>
-						<select id="titleWhitespaceMode" name="titleWhitespaceMode">
-							<option value="preserve">Keep as-is</option>
-							<option value="replace">Replace with spaces</option>
-							<option value="escape">Escape with backslashes</option>
-						</select>
+						<div class="title-whitespace-row">
+							<label for="titleWhitespaceMode">Whitespace:</label>
+							<select id="titleWhitespaceMode" name="titleWhitespaceMode">
+								<option value="preserve">Keep as-is</option>
+								<option value="replace">Replace with spaces</option>
+								<option value="escape">Escape with backslashes</option>
+							</select>
+						</div>
 					</fieldset>
 				</div>
 			</div>
