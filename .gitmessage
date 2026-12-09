@@ -1,0 +1,107 @@
+
+# [Rules]
+# - Line 1: commit summary, up to about 80 characters
+#   - Format: <type>(<scope>): <summary> (scope is optional)
+#   - In general, write the summary in English, in the imperative mood
+#     (e.g. "add", not "added" or "adds"), starting with a lowercase letter
+#   - Do not end with a period
+# - Line 2: blank
+# - Line 3 onward: description of the change (may be omitted if self-evident)
+#   - Briefly explain "Why" and "What"
+#   - Hyphen bullet lists are recommended, indented with 2 spaces (recommended)
+#   - Put Issue/JIRA numbers at the end of the relevant line, e.g. `(#123)`
+#     (note: lines starting with # are removed as comments)
+# - Breaking changes (changes that break compatibility)
+#   - Add ! right after `type(scope)`/`type`, and end the body with a footer
+#     `BREAKING CHANGE: <description and migration steps>`
+# - One purpose per commit (split commits whenever possible)
+#   - If a commit includes multiple changes, choose the type for its main purpose
+#   - If the main purpose is unclear, refer to the precedence in the Type List
+# - For WIP commits, put [WIP] at the start of <summary>
+#   - Clean them up before merging the pull request
+# ----------------
+# [Type List] (higher entries take precedence)
+# revert:   revert a commit
+# hotfix:   urgent fix for a serious bug (one that affects production)
+# fix:      bug fix (non-critical)
+# feat:     new feature, or change to the specification or behavior of an existing one
+#           (user-facing features, APIs, operations/monitoring features, etc.)
+# perf:     performance improvement
+# refactor: refactoring (code cleanup with no functional change)
+# docs:     documentation update
+# style:    code formatting (no effect on behavior or structure)
+# test:     add or modify tests
+# ci:       CI/CD configuration change (workflows, secrets, etc.)
+# chore:    other (build, packaging, dependencies, dev environment, etc.)
+# ----------------
+# [Decision Flowchart for Type] (check in order and use the first YES)
+# 1. Does it revert a past commit?
+#   - YES -> revert
+# 2. Does it fix a bug or vulnerability in the product (application)?
+#   - YES (critical, needs urgent action in production) -> hotfix
+#   - YES (otherwise) -> fix
+# 3. Does the specification or behavior of user-facing features, APIs, UI, or operations/monitoring features change?
+#   - YES -> feat
+# 4. Does it improve speed, memory efficiency, or resource usage? (same features)
+#   - YES -> perf
+# 5. Does product code structure, naming, type definitions, etc. change?
+#    (same behavior)
+#   - YES -> refactor
+# 6. Is it a documentation-only change?
+#   - YES -> docs
+# 7. Is it only code formatting or minor typo fixes in code?
+#   - YES -> style
+# 8. Is it only adding or modifying tests?
+#   - YES -> test
+# 9. Is it a CI/CD configuration change?
+#   - YES -> ci
+# 10. Anything else (build, dependencies, dev tools, environment, config, etc.)
+#   - -> chore
+# ----------------
+# [Type Guideline]
+# - Update documentation (README, doc comments, documentation site, etc.) -> docs
+# - Update dependency manifests or lock files -> chore
+# - Update dependency versions only -> chore
+# - Update dependencies (vulnerability fix) -> fix / hotfix
+# - Modify code to accommodate a dependency update -> refactor / fix
+# - Add a new feature along with a dependency update -> feat
+# - Fix formatter, linter, or type checker warnings (same behavior and structure)
+#   -> style
+#   - Use fix if it fixes a bug, or refactor if the structure changes
+# - Rename files, modules, or variables without logic changes -> refactor
+# - Remove unused modules or variables -> refactor
+# - Add type annotations (type hints) -> refactor
+# - Create empty files for future implementation (project setup) -> chore
+# - Add or change logging (adds monitoring capability) -> feat
+# - Add or change logging (development aid) -> chore
+# - Edit installer code -> chore
+# - Reorganize or adjust code for application distribution -> refactor
+# - Create or edit configuration for application distribution -> chore
+# - Edit development meta files (.gitignore, etc.) -> chore
+# ----------------
+# [UI Changes]
+# - Use ui as the scope for UI changes, and choose the type by purpose
+#   - Change or improve appearance, usability, wording, or layout -> feat(ui):
+#   - Fix broken display or interaction bugs -> fix(ui): (hotfix(ui): if critical)
+#   - Improve rendering speed -> perf(ui):
+#   - Clean up UI code without changing appearance or behavior -> refactor(ui):
+# - style means code formatting. Do not use it for visual changes (CSS, etc.)
+# ----------------
+# [Example 1]
+# feat(api): add users endpoint for bulk import
+#
+# - Why: need to import many users from legacy system
+# - What: add POST /api/users/bulk that accepts CSV and returns job id
+# - Note: background job implemented (#456)
+# ----------------
+# [Example 2]
+# feat(ui): improve visibility of form validation errors
+#
+# - Why: users often missed which field was invalid
+# - What: show error message below each invalid field
+# ----------------
+# [Example 3]
+# feat: [WIP] implement OAuth2 authentication
+#
+# - Add basic token validation logic
+# - Still need to implement token refresh flow
