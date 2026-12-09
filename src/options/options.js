@@ -47,4 +47,5 @@ document.addEventListener("DOMContentLoaded", async () => {
 			compactTextareaHeightLines: heightLines,
 		});
 	});
+
 });
