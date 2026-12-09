@@ -115,6 +115,25 @@ label input {
 	flex-shrink: 0;
 }
 
+.title-whitespace-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.title-whitespace-row label {
+	flex-shrink: 0;
+}
+
+.title-whitespace-row select {
+	box-sizing: border-box;
+	min-width: 0;
+	width: 100%;
+	padding: 2px 4px;
+	font-size: 12px;
+}
+
 .filter-label-row {
 	display: flex;
 	align-items: center;
@@ -190,7 +209,7 @@ button {
 textarea {
 	box-sizing: border-box;
 	width: 100%;
-	height: 200px;
+	height: 180px;
 	min-height: 1.4em;
 	resize: vertical;
 	padding: 9px;
