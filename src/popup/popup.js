@@ -472,7 +472,7 @@ function clearStatusLabels() {
  * 現在保持している収集結果を、現在のフィルタ設定で再評価して表示用データへ反映する。
  * タブの再収集は行わず、既に取得済みの一覧のみを再加工する。
  */
-function reapplyFilterTabs() {
+function reapplyFilterTabs(statusMessageBuilder = buildFilteredMessage) {
 	const baseTabs = Array.isArray(state.collectedTabs) && state.collectedTabs.length > 0
 		? state.collectedTabs
 		: state.filteredTabs;
@@ -491,7 +491,7 @@ function reapplyFilterTabs() {
 	
 	showStatus({
 		ok: true,
-		message: buildFilteredMessage(filteredTabs.length),
+		message: statusMessageBuilder(filteredTabs.length),
 		count: filteredTabs.length,
 	});
 }
@@ -646,7 +646,7 @@ async function onDecodeSelectChanged(event) {
 		decodeUrls: state.decodeUrls,
 	});
 
-	reapplyFilterTabs();
+	reapplyFilterTabs(buildFormattedMessage);
 }
 
 /**
@@ -662,7 +662,7 @@ async function onTitleWhitespaceModeChanged(event) {
 		titleWhitespaceMode: state.titleWhitespaceMode,
 	});
 
-	reapplyFilterTabs();
+	reapplyFilterTabs(buildFormattedMessage);
 }
 
 /**

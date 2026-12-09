@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { formatUrlList } from "../src/shared/formatter.js";
 import { sortLines } from "../src/shared/sorter.js";
+import { buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
 test("CSV and TSV escape delimiters and quotes", () => {
 	const tabs = [
@@ -55,4 +56,9 @@ test("sortLines supports alphabetic and natural ordering", () => {
 
 	assert.deepEqual(sortLines(lines), ["Item2", "item1", "item10"]);
 	assert.deepEqual(sortLines(lines, "natural"), ["item1", "Item2", "item10"]);
+});
+
+test("status messages distinguish filtering from formatting", () => {
+	assert.equal(buildFilteredMessage(3), "Filtered 3 URLs.");
+	assert.equal(buildFormattedMessage(3), "Formatted for 3 URLs.");
 });
