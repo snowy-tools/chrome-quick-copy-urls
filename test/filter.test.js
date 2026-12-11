@@ -33,7 +33,10 @@ test("normalizeAndFilterTabs excludes blank and special URLs", () => {
 	];
 
 	assert.deepEqual(
-		normalizeAndFilterTabs(tabs),
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: true,
+			filterSpecialUrls: true,
+		}),
 		[{ id: 3, title: "Web", url: "https://example.com/path" }],
 	);
 });

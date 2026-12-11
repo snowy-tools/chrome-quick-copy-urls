@@ -6,6 +6,7 @@
 
 import { formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
+import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
 
 /**
@@ -64,10 +65,12 @@ const DEFAULT_PREFERENCES = {
 	displayMode: "detail",
 	actionButtonTabScope: "highlighted",
 	filterBlankUrls: true,
-	filterDuplicateUrls: true,
-	filterSpecialUrls: true,
+	filterDuplicateUrls: false,
+	filterSpecialUrls: false,
 	decodeUrls: false,
-	titleWhitespaceMode: "preserve",
+	titleControlCharacterMode: "replace-with-space",
+	sortMode: "none",
+	reverseMode: false,
 };
 
 /**
@@ -77,20 +80,36 @@ const DEFAULT_LAST_CONDITION = {
 	format: "url",
 	tabScope: "highlighted",
 	filterBlankUrls: true,
-	filterDuplicateUrls: true,
-	filterSpecialUrls: true,
+	filterDuplicateUrls: false,
+	filterSpecialUrls: false,
 	decodeUrls: false,
-	titleWhitespaceMode: "preserve",
+	titleControlCharacterMode: "replace-with-space",
+	sortMode: "none",
+	reverseMode: false,
 };
 
 /**
- * タイトルの空白文字処理モードを正規化する。
+ * タイトル内の制御文字処理モードを正規化する。
  *
  * @param {unknown} mode 保存値。
- * @returns {"preserve"|"replace"|"escape"} 正規化済みモード。
+ * @returns {"preserve"|"replace-with-space"|"escape-with-backslashes"} 正規化済みモード。
  */
-function normalizeTitleWhitespaceMode(mode) {
-	return mode === "replace" || mode === "escape" ? mode : "preserve";
+function normalizeTitleControlCharacterMode(mode) {
+	if (mode === "preserve")
+		return "preserve";
+	if (mode === "escape" || mode === "escape-with-backslashes")
+		return "escape-with-backslashes";
+	return "replace-with-space";
+}
+
+/**
+ * ソートモードを正規化する。
+ *
+ * @param {unknown} mode 保存値。
+ * @returns {"none"|"alphabetic"|"natural"} 正規化済みモード。
+ */
+function normalizeSortMode(mode) {
+	return mode === "alphabetic" || mode === "natural" ? mode : "none";
 }
 
 /**
@@ -102,8 +121,8 @@ function normalizeTitleWhitespaceMode(mode) {
 function normalizeFilterOptions(filterOptions = {}) {
 	return {
 		filterBlankUrls: filterOptions.filterBlankUrls ?? true,
-		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? true,
-		filterSpecialUrls: filterOptions.filterSpecialUrls ?? true,
+		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? false,
+		filterSpecialUrls: filterOptions.filterSpecialUrls ?? false,
 		decodeUrls: filterOptions.decodeUrls ?? false,
 	};
 }
@@ -126,10 +145,18 @@ async function initializeStorageDefaults() {
 		format: current.format ?? DEFAULT_LAST_CONDITION.format,
 		tabScope: current.tabScope ?? current.collectRange ?? DEFAULT_LAST_CONDITION.tabScope,
 		...normalizedFilters,
-		titleWhitespaceMode: normalizeTitleWhitespaceMode(current.titleWhitespaceMode),
+		titleControlCharacterMode: normalizeTitleControlCharacterMode(
+			current.titleControlCharacterMode ?? current.titleWhitespaceMode,
+		),
+		sortMode: normalizeSortMode(current.sortMode),
+		reverseMode: current.reverseMode === true,
 	});
 
-	await chrome.storage.local.remove(["actionButtonCollectRange", "collectRange"]);
+	await chrome.storage.local.remove([
+		"actionButtonCollectRange",
+		"collectRange",
+		"titleWhitespaceMode",
+	]);
 }
 
 /**
@@ -159,7 +186,9 @@ async function onActionClicked(tab) {
 		true,
 		tab.id,
 		filterOptions,
-		normalizeTitleWhitespaceMode(data.titleWhitespaceMode),
+		normalizeTitleControlCharacterMode(data.titleControlCharacterMode ?? data.titleWhitespaceMode),
+		normalizeSortMode(data.sortMode),
+		data.reverseMode === true,
 	);
 	await openPopup();
 }
@@ -201,7 +230,9 @@ async function onCommand(command, tab) {
 		true,
 		targetTabId,
 		filterOptions,
-		normalizeTitleWhitespaceMode(data.titleWhitespaceMode),
+		normalizeTitleControlCharacterMode(data.titleControlCharacterMode ?? data.titleWhitespaceMode),
+		normalizeSortMode(data.sortMode),
+		data.reverseMode === true,
 	);
 	await openPopup();
 }
@@ -239,7 +270,9 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
 		},
-		normalizeTitleWhitespaceMode(message.titleWhitespaceMode),
+		normalizeTitleControlCharacterMode(message.titleControlCharacterMode ?? message.titleWhitespaceMode),
+		normalizeSortMode(message.sortMode),
+		message.reverseMode === true,
 	).then(sendResponse, (error) => {
 		sendResponse({
 			ok: false,
@@ -247,6 +280,8 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			count: 0,
 			filteredTabs: [],
 			collectedTabs: [],
+			sortMode: normalizeSortMode(message.sortMode),
+			reverseMode: message.reverseMode === true,
 			text: "",
 			id: crypto.randomUUID(),
 		});
@@ -265,12 +300,13 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, titleWhitespaceMode = "preserve") {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, titleControlCharacterMode = "replace-with-space", sortMode = "none", reverseMode = false) {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
-	titleWhitespaceMode = normalizeTitleWhitespaceMode(titleWhitespaceMode);
+	titleControlCharacterMode = normalizeTitleControlCharacterMode(titleControlCharacterMode);
+	sortMode = normalizeSortMode(sortMode);
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
 	try {
@@ -282,7 +318,9 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			tabScope: normalizedScope,
 			format,
 			...filterSettings,
-			titleWhitespaceMode,
+			titleControlCharacterMode,
+			sortMode,
+			reverseMode,
 		});
 		
 		let isSuccess = true;
@@ -295,7 +333,10 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterSpecialUrls,
 			decodeUrls,
 		});
-		const text = formatUrlList(data.filteredTabs, format, titleWhitespaceMode);
+		let processedTabs = sortTabs(data.filteredTabs, sortMode, format);
+		if (reverseMode)
+			processedTabs = [...processedTabs].reverse();
+		const text = formatUrlList(processedTabs, format, titleControlCharacterMode);
 		
 		const actionState = {
 			id: crypto.randomUUID(),
@@ -305,7 +346,9 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterDuplicateUrls,
 			filterSpecialUrls,
 			decodeUrls,
-			titleWhitespaceMode,
+			titleControlCharacterMode,
+			sortMode,
+			reverseMode,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
@@ -341,6 +384,8 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
+			sortMode,
+			reverseMode,
 			text,
 			id: actionState.id,
 		};

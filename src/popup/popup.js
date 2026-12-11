@@ -6,7 +6,7 @@
 
 import { formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
-import { sortLines } from "../shared/sorter.js";
+import { sortTabs } from "../shared/sorter.js";
 import {
 	buildFilteredMessage,
 	buildFormattedMessage,
@@ -43,11 +43,13 @@ const state = {
 	tabId: null,
 	blankCount: 0,
 	filterBlankUrls: true,
-	filterDuplicateUrls: true,
-	filterSpecialUrls: true,
+	filterDuplicateUrls: false,
+	filterSpecialUrls: false,
 	decodeUrls: false,
-	sortMode: "alphabetic",
-	titleWhitespaceMode: "preserve",
+	sortMode: "none",
+	reverseMode: false,
+	titleControlCharacterMode: "replace-with-space",
+	dirty: false,
 	compactTextareaHeightLines: 3.0,
 };
 
@@ -58,13 +60,27 @@ const FILTER_CHECKBOX_NAMES = [
 ];
 
 /**
- * タイトルの空白文字処理モードを正規化する。
+ * タイトル内の制御文字処理モードを正規化する。
  *
  * @param {unknown} mode 保存値。
- * @returns {"preserve"|"replace"|"escape"} 正規化済みモード。
+ * @returns {"preserve"|"replace-with-space"|"escape-with-backslashes"} 正規化済みモード。
  */
-function normalizeTitleWhitespaceMode(mode) {
-	return mode === "replace" || mode === "escape" ? mode : "preserve";
+function normalizeTitleControlCharacterMode(mode) {
+	if (mode === "preserve")
+		return "preserve";
+	if (mode === "escape" || mode === "escape-with-backslashes")
+		return "escape-with-backslashes";
+	return "replace-with-space";
+}
+
+/**
+ * ソートモードを正規化する。
+ *
+ * @param {unknown} mode 保存値。
+ * @returns {"none"|"alphabetic"|"natural"} 正規化済みモード。
+ */
+function normalizeSortMode(mode) {
+	return mode === "alphabetic" || mode === "natural" ? mode : "none";
 }
 
 /**
@@ -97,7 +113,7 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
-	titleWhitespaceSelect: /** @type {HTMLSelectElement|null} */ null,
+	titleControlCharacterSelect: /** @type {HTMLSelectElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -110,6 +126,7 @@ const elements = {
 	copyButton: /** @type {HTMLButtonElement|null} */ null,
 	sortButton: /** @type {HTMLButtonElement|null} */ null,
 	reverseButton: /** @type {HTMLButtonElement|null} */ null,
+	reverseModeIcon: /** @type {HTMLImageElement|null} */ null,
 	nonWebUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
 	nonWebUrlHint: /** @type {HTMLElement|null} */ null,
 	decodeUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
@@ -128,7 +145,7 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
-	elements.titleWhitespaceSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("titleWhitespaceMode");
+	elements.titleControlCharacterSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("titleControlCharacterMode");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -141,6 +158,7 @@ function bindDomElements() {
 	elements.copyButton = /** @type {HTMLButtonElement|null} */ document.getElementById("copyButton");
 	elements.sortButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortButton");
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
+	elements.reverseModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("reverseModeIcon");
 	elements.nonWebUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHintButton");
 	elements.nonWebUrlHint = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHint");
 	elements.decodeUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("decodeUrlHintButton");
@@ -157,8 +175,8 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
-	if (elements.titleWhitespaceSelect)
-		elements.titleWhitespaceSelect.addEventListener("change", onTitleWhitespaceModeChanged);
+	if (elements.titleControlCharacterSelect)
+		elements.titleControlCharacterSelect.addEventListener("change", onTitleControlCharacterModeChanged);
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
@@ -177,6 +195,8 @@ function bindDomElements() {
 		elements.sortButton.addEventListener("click", onSortButtonClicked);
 	if (elements.reverseButton)
 		elements.reverseButton.addEventListener("click", onReverseButtonClicked);
+	if (elements.urlList)
+		elements.urlList.addEventListener("input", onUrlListChanged);
 	if (elements.nonWebUrlHintButton) {
 		elements.nonWebUrlHintButton.addEventListener("mouseenter", onNonWebUrlHintHovered);
 		elements.nonWebUrlHintButton.addEventListener("mouseleave", onNonWebUrlHintUnhovered);
@@ -402,17 +422,21 @@ async function initialize() {
 	const displayMode = data.displayMode;
 	state.displayMode = displayMode;
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
-	state.sortMode = data.sortMode === "natural" ? "natural" : "alphabetic";
-	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(data.titleWhitespaceMode);
-	if (elements.titleWhitespaceSelect)
-		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
+	state.sortMode = normalizeSortMode(data.sortMode);
+	state.reverseMode = data.reverseMode === true;
+	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(
+		data.titleControlCharacterMode ?? data.titleWhitespaceMode,
+	);
+	if (elements.titleControlCharacterSelect)
+		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
-	if (elements.titleWhitespaceSelect)
-		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
+	if (elements.titleControlCharacterSelect)
+		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
 	updateSortModeUi();
+	updateReverseModeUi();
 	applyDisplayMode(displayMode);
 	
 	// ポップアップが存在するウィンドウのアクティブタブを取得する
@@ -457,15 +481,22 @@ async function executeUrlCollection() {
 			filterDuplicateUrls: state.filterDuplicateUrls,
 			filterSpecialUrls: state.filterSpecialUrls,
 			decodeUrls: state.decodeUrls,
-			titleWhitespaceMode: state.titleWhitespaceMode,
+			titleControlCharacterMode: state.titleControlCharacterMode,
+			sortMode: state.sortMode,
+			reverseMode: state.reverseMode,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
 		state.collectedTabs = response?.collectedTabs ?? state.filteredTabs;
 		state.blankCount = response?.blankCount ?? 0;
+		state.sortMode = normalizeSortMode(response?.sortMode ?? state.sortMode);
+		state.reverseMode = response?.reverseMode === true;
+		updateSortModeUi();
+		updateReverseModeUi();
 		
 		if (elements.urlList)
 			elements.urlList.value = response?.text ?? "";
+		state.dirty = false;
 		
 		if (response?.ok) {
 			showStatus({
@@ -495,18 +526,23 @@ async function executeUrlCollection() {
  * @returns {Promise<Object>} ストレージから復元した値。
  */
 async function getStoredData() {
-	return await chrome.storage.local.get({
-		displayMode: "compact",
-		format: "url",
-		tabScope: "highlighted",
-		filterBlankUrls: true,
-		filterDuplicateUrls: true,
-		filterSpecialUrls: true,
-		decodeUrls: false,
-		sortMode: "alphabetic",
-		titleWhitespaceMode: "preserve",
-		compactTextareaHeightLines: 3.0,
-	});
+	const stored = await chrome.storage.local.get(null);
+
+	return {
+		displayMode: stored.displayMode ?? "compact",
+		format: stored.format ?? "url",
+		tabScope: stored.tabScope ?? stored.collectRange ?? "highlighted",
+		filterBlankUrls: stored.filterBlankUrls ?? true,
+		filterDuplicateUrls: stored.filterDuplicateUrls ?? false,
+		filterSpecialUrls: stored.filterSpecialUrls ?? false,
+		decodeUrls: stored.decodeUrls ?? false,
+		sortMode: normalizeSortMode(stored.sortMode),
+		reverseMode: stored.reverseMode === true,
+		titleControlCharacterMode: normalizeTitleControlCharacterMode(
+			stored.titleControlCharacterMode ?? stored.titleWhitespaceMode,
+		),
+		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
+	};
 }
 
 /* ==========================================================================
@@ -521,15 +557,23 @@ async function getStoredData() {
 function loadStateFromAction(actionData) {
 	state.format = actionData.format ?? state.format;
 	state.tabScope = actionData.tabScope ?? state.tabScope;
-	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(actionData.titleWhitespaceMode ?? state.titleWhitespaceMode);
-	if (elements.titleWhitespaceSelect)
-		elements.titleWhitespaceSelect.value = state.titleWhitespaceMode;
+	if (Object.prototype.hasOwnProperty.call(actionData, "sortMode"))
+		state.sortMode = normalizeSortMode(actionData.sortMode);
+	state.reverseMode = actionData.reverseMode === true;
+	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(
+		actionData.titleControlCharacterMode ?? actionData.titleWhitespaceMode ?? state.titleControlCharacterMode,
+	);
+	if (elements.titleControlCharacterSelect)
+		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
 		? actionData.collectedTabs
 		: (Array.isArray(actionData.filteredTabs) ? actionData.filteredTabs : []);
 	state.blankCount = actionData.blankCount ?? 0;
+	state.dirty = false;
+	updateSortModeUi();
+	updateReverseModeUi();
 	
 	const tabScopeRadio = document.querySelector(`input[name="tabScope"][value="${state.tabScope}"]`);
 	if (tabScopeRadio)
@@ -599,16 +643,29 @@ function reapplyFilterTabs(statusMessageBuilder = buildFilteredMessage) {
 	});
 	
 	state.filteredTabs = filteredTabs;
-	
-	if (elements.urlList)
-		// フォーマットの実行とUIへの反映
-		elements.urlList.value = formatUrlList(filteredTabs, state.format, state.titleWhitespaceMode);
+	renderProcessedTabs(filteredTabs);
 	
 	showStatus({
 		ok: true,
 		message: statusMessageBuilder(filteredTabs.length),
 		count: filteredTabs.length,
 	});
+}
+
+/**
+ * レコードにソート・順序反転を適用し、フォーマット済みテキストへ変換する。
+ *
+ * @param {TabEntry[]} tabs フィルタ適用済みタブ一覧。
+ */
+function renderProcessedTabs(tabs) {
+	let processedTabs = sortTabs(tabs, state.sortMode, state.format);
+	if (state.reverseMode)
+		processedTabs = [...processedTabs].reverse();
+
+	if (elements.urlList)
+		elements.urlList.value = formatUrlList(processedTabs, state.format, state.titleControlCharacterMode);
+
+	state.dirty = false;
 }
 
 /**
@@ -709,8 +766,17 @@ async function onCopyButtonClicked() {
 async function onTabScopeSelectChanged(event) {
 	if (event.target.name !== "tabScope")
 		return;
-	
+
+	const previousTabScope = state.tabScope;
 	state.tabScope = event.target.value;
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.tabScope = previousTabScope;
+		const previousRadio = document.querySelector(`input[name="tabScope"][value="${previousTabScope}"]`);
+		if (previousRadio)
+			previousRadio.checked = true;
+		return;
+	}
 	
 	// 最新の動作条件をストレージに記録する
 	// このロジックはサービスワーカー側にも存在するが、
@@ -735,8 +801,15 @@ async function onFilterSelectChanged(event) {
 	
 	if (!FILTER_CHECKBOX_NAMES.includes(name))
 		return;
-	
+
+	const previousValue = state[name];
 	state[name] = checked;
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state[name] = previousValue;
+		event.target.checked = previousValue;
+		return;
+	}
 	
 	await chrome.storage.local.set({
 		[name]: state[name],
@@ -755,7 +828,14 @@ async function onDecodeSelectChanged(event) {
 	if (event.target.name !== "decodeUrls")
 		return;
 
+	const previousValue = state.decodeUrls;
 	state.decodeUrls = event.target.checked;
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.decodeUrls = previousValue;
+		event.target.checked = previousValue;
+		return;
+	}
 
 	await chrome.storage.local.set({
 		decodeUrls: state.decodeUrls,
@@ -770,11 +850,18 @@ async function onDecodeSelectChanged(event) {
  * @param {Event} event changeイベント。
  * @returns {Promise<void>} 更新完了時に解決する Promise。
  */
-async function onTitleWhitespaceModeChanged(event) {
-	state.titleWhitespaceMode = normalizeTitleWhitespaceMode(event.target.value);
+async function onTitleControlCharacterModeChanged(event) {
+	const previousMode = state.titleControlCharacterMode;
+	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(event.target.value);
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.titleControlCharacterMode = previousMode;
+		event.target.value = previousMode;
+		return;
+	}
 
 	await chrome.storage.local.set({
-		titleWhitespaceMode: state.titleWhitespaceMode,
+		titleControlCharacterMode: state.titleControlCharacterMode,
 	});
 
 	reapplyFilterTabs(buildFormattedMessage);
@@ -790,12 +877,20 @@ async function onSortSelectChanged(event) {
 	if (event.target.name !== "sortMode")
 		return;
 
-	state.sortMode = event.target.value === "natural" ? "natural" : "alphabetic";
+	const previousMode = state.sortMode;
+	state.sortMode = normalizeSortMode(event.target.value);
 	updateSortModeUi();
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.sortMode = previousMode;
+		updateSortModeUi();
+		return;
+	}
 
 	await chrome.storage.local.set({
 		sortMode: state.sortMode,
 	});
+	reapplyFilterTabs(buildFormattedMessage);
 
 	if (elements.sortModeMenu?.matches(":popover-open"))
 		elements.sortModeMenu.hidePopover();
@@ -846,12 +941,15 @@ function positionSortModeMenu() {
  */
 function updateSortModeUi() {
 	const natural = state.sortMode === "natural";
-	const modeLabel = natural ? "Natural" : "Alphabetic";
+	const none = state.sortMode === "none";
+	const modeLabel = none ? "None" : natural ? "Natural" : "Alphabetic";
 
 	if (elements.sortModeIcon)
-		elements.sortModeIcon.src = natural
-			? "../../assets/ui-icons/numeric_sort_48.png"
-			: "../../assets/ui-icons/alphabetic_sort_48.png";
+		elements.sortModeIcon.src = none
+			? "../../assets/ui-icons/sort_disabled_48.png"
+			: natural
+				? "../../assets/ui-icons/numeric_sort_48.png"
+				: "../../assets/ui-icons/alphabetic_sort_48.png";
 
 	for (const radio of document.querySelectorAll('input[name="sortMode"]')) {
 		const checked = radio.value === state.sortMode;
@@ -860,7 +958,7 @@ function updateSortModeUi() {
 	}
 
 	if (elements.sortButton) {
-		elements.sortButton.title = `Sort URLs ${natural ? "naturally" : "alphabetically"}`;
+		elements.sortButton.title = `Choose ${modeLabel.toLowerCase()} sort`;
 		elements.sortButton.setAttribute("aria-label", elements.sortButton.title);
 	}
 
@@ -889,8 +987,17 @@ function onSortMenuButtonClicked() {
 async function onFormatSelectChanged(event) {
 	if (event.target.name !== "format")
 		return;
-	
+
+	const previousFormat = state.format;
 	state.format = event.target.value;
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.format = previousFormat;
+		const previousRadio = document.querySelector(`input[name="format"][value="${previousFormat}"]`);
+		if (previousRadio)
+			previousRadio.checked = true;
+		return;
+	}
 	
 	// 動作条件履歴を記録する
 	await chrome.storage.local.set({
@@ -899,7 +1006,7 @@ async function onFormatSelectChanged(event) {
 	
 	// URLの再収集を行わず、既知のURLをもとにテキストを再フォーマットする
 	const filteredTabs = state.filteredTabs;
-	elements.urlList.value = formatUrlList(filteredTabs, state.format, state.titleWhitespaceMode);
+	renderProcessedTabs(filteredTabs);
 	
 	showStatus({
 		ok: true,
@@ -936,45 +1043,65 @@ async function onSettingsButtonClicked() {
 }
 
 /**
- * Sortボタン押下時に textareaのURLをソートする。
+ * ソートモード選択ポップオーバーを開く。
  */
 function onSortButtonClicked() {
-	if (!elements.urlList)
-		return;
-	
-	const text = elements.urlList.value;
-	const lines = text.split(/\r?\n|\n?\r/);
-	const nonEmptyLines = lines.filter(line => line.trim() !== "");
-	const sortedLines = sortLines(nonEmptyLines, state.sortMode);
-	
-	elements.urlList.value = sortedLines.join("\n");
-	
-	showStatus({
-		ok: true,
-		message: `Sorted ${sortedLines.length} items.`,
-		count: sortedLines.length,
+	requestAnimationFrame(() => {
+		if (elements.sortModeMenu?.matches(":popover-open"))
+			positionSortModeMenu();
 	});
 }
 
 /**
- * Reverseボタン押下時に textareaのURLの順序を反転する。
+ * 順序反転モードを切り替える。
  */
-function onReverseButtonClicked() {
-	if (!elements.urlList)
+async function onReverseButtonClicked() {
+	const previousMode = state.reverseMode;
+	state.reverseMode = !state.reverseMode;
+
+	if (state.dirty && !confirmDiscardEdits()) {
+		state.reverseMode = previousMode;
+		updateReverseModeUi();
 		return;
-	
-	const text = elements.urlList.value;
-	const lines = text.split(/\r?\n|\n?\r/);
-	const nonEmptyLines = lines.filter(line => line.trim() !== "");
-	const reversedLines = [...nonEmptyLines].reverse();
-	
-	elements.urlList.value = reversedLines.join("\n");
-	
-	showStatus({
-		ok: true,
-		message: `Reversed ${reversedLines.length} items.`,
-		count: reversedLines.length,
+	}
+
+	await chrome.storage.local.set({
+		reverseMode: state.reverseMode,
 	});
+	updateReverseModeUi();
+	reapplyFilterTabs(buildFormattedMessage);
+}
+
+/**
+ * 順序反転ボタンの表示状態を現在の state に同期する。
+ */
+function updateReverseModeUi() {
+	if (!elements.reverseButton)
+		return;
+
+	elements.reverseButton.setAttribute("aria-pressed", String(state.reverseMode));
+	elements.reverseButton.classList.toggle("active", state.reverseMode);
+	if (elements.reverseModeIcon) {
+		elements.reverseModeIcon.src = state.reverseMode
+			? "../../assets/ui-icons/mobiledata_arrows_48dp_000000_FILL0_wght400_GRAD200_opsz48.png"
+			: "../../assets/ui-icons/mobiledata_off_48dp_000000_FILL0_wght400_GRAD200_opsz48.png";
+	}
+}
+
+/**
+ * textareaの表示テキストが編集されたことを記録する。
+ */
+function onUrlListChanged() {
+	state.dirty = true;
+}
+
+/**
+ * ダーティな表示テキストの破棄を確認する。
+ *
+ * @returns {boolean} 編集破棄を承認した場合は true。
+ */
+function confirmDiscardEdits() {
+	return window.confirm("Discard your edits and reapply the selected settings?");
 }
 
 /**

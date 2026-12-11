@@ -88,7 +88,7 @@ const DELIMITED_CELL_ESCAPE_PATTERN = /["\r\n]/;
  * @param {string} format 出力形式。
  * @returns {string} 生成した文字列。
  */
-export function formatUrlList(tabs, format, titleWhitespaceMode = "preserve") {
+export function formatUrlList(tabs, format, titleControlCharacterMode = "replace-with-space") {
 	const def = FORMATTERS[format] ?? FORMATTERS["url"];
 	const prefix = def.prefix ?? "";
 	const suffix = def.suffix ?? "";
@@ -102,7 +102,7 @@ export function formatUrlList(tabs, format, titleWhitespaceMode = "preserve") {
 		let title = tab.title ?? "";
 		let url = tab.url ?? "";
 
-		title = transformTitleWhitespace(title, titleWhitespaceMode);
+		title = transformTitleWhitespace(title, titleControlCharacterMode);
 		
 		// マークダウン・HTML系など、defaultTitleが設定されている場合は空文字を補完
 		if (!title && def.defaultTitle)
@@ -173,15 +173,15 @@ function escapeMarkdownTitle(title) {
  * タブタイトルに含まれるタブ文字や改行の処理方法を適用する。
  *
  * @param {string} title タブタイトル。
- * @param {"preserve"|"replace"|"escape"} mode 処理方法。
+ * @param {"preserve"|"replace"|"replace-with-space"|"escape"|"escape-with-backslashes"} mode 処理方法。
  * @returns {string} 処理後のタイトル。
  */
-export function transformTitleWhitespace(title, mode = "preserve") {
+export function transformTitleWhitespace(title, mode = "replace-with-space") {
 	const text = String(title ?? "");
 
-	if (mode === "replace")
+	if (mode === "replace" || mode === "replace-with-space")
 		return text.replace(/[\t\r\n]+/g, " ");
-	if (mode === "escape")
+	if (mode === "escape" || mode === "escape-with-backslashes")
 		return text
 			.replaceAll("\t", "\\t")
 			.replaceAll("\r", "\\r")

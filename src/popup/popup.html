@@ -24,15 +24,15 @@
 			<div class="actions-row">
 				<div class="actions actions-left">
 					<div class="sort-control">
-						<button id="sortButton" class="sort-primary" type="button" title="Sort URLs alphabetically" aria-label="Sort URLs alphabetically">
-							<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/alphabetic_sort_48.png" alt="">
+						<button id="sortButton" class="sort-primary" type="button" popovertarget="sortModeMenu" title="Choose alphabetic sort" aria-label="Choose alphabetic sort" aria-expanded="false">
+							<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/sort_disabled_48.png" alt="">
 						</button>
 						<button id="sortMenuButton" class="sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false">
 							<span aria-hidden="true">&#9660;</span>
 						</button>
 					</div>
-					<button id="reverseButton" type="button" title="Reverse order" aria-label="Reverse order">
-						<img class="action-icon" src="../../assets/ui-icons/swap_vert_48dp_000000_FILL1_wght500_GRAD200_opsz48.png" alt="">
+					<button id="reverseButton" type="button" title="Reverse order" aria-label="Reverse order" aria-pressed="false">
+						<img id="reverseModeIcon" class="action-icon" src="../../assets/ui-icons/mobiledata_off_48dp_000000_FILL0_wght400_GRAD200_opsz48.png" alt="">
 					</button>
 				</div>
 				<div class="actions actions-right">
@@ -57,10 +57,10 @@
 						<legend>Filters</legend>
 						<label><input type="checkbox" name="filterBlankUrls" checked> Exclude empty URLs</label>
 						<div class="filter-label-row">
-							<label><input type="checkbox" name="filterSpecialUrls" checked> Exclude non-web URLs</label>
+							<label><input type="checkbox" name="filterSpecialUrls"> Exclude non-web URLs</label>
 							<button id="nonWebUrlHintButton" class="hint-button" type="button" aria-label="About Non-web URLs" aria-describedby="nonWebUrlHint" aria-expanded="false">?</button>
 						</div>
-						<label><input type="checkbox" name="filterDuplicateUrls" checked> Remove duplicate URLs</label>
+						<label><input type="checkbox" name="filterDuplicateUrls"> Remove duplicate URLs</label>
 					</fieldset>
 				</div>
 				<div class="toolbar-right">
@@ -80,11 +80,11 @@
 							<button id="decodeUrlHintButton" class="hint-button" type="button" aria-label="About Decode URLs" aria-describedby="decodeUrlHint" aria-expanded="false">?</button>
 						</div>
 						<div class="title-whitespace-row">
-							<label for="titleWhitespaceMode">Whitespace:</label>
-							<select id="titleWhitespaceMode" name="titleWhitespaceMode">
+							<label for="titleControlCharacterMode">Whitespace:</label>
+							<select id="titleControlCharacterMode" name="titleControlCharacterMode">
 								<option value="preserve">Keep as-is</option>
-								<option value="replace">Replace with spaces</option>
-								<option value="escape">Escape with backslashes</option>
+								<option value="replace-with-space" selected>Replace with spaces</option>
+								<option value="escape-with-backslashes">Escape with backslashes</option>
 							</select>
 							<button id="titleWhitespaceHintButton" class="hint-button" type="button" aria-label="About Whitespace" aria-describedby="titleWhitespaceHint" aria-expanded="false">?</button>
 						</div>
@@ -96,8 +96,9 @@
 
 	<div id="sortModeMenu" class="sort-mode-menu" role="menu" popover>
 		<p class="sort-mode-menu-title">Sort mode</p>
-		<label role="menuitemradio" aria-checked="true"><input type="radio" name="sortMode" value="alphabetic" checked><img class="sort-mode-option-icon" src="../../assets/ui-icons/atoz_48.png" alt=""> Alphabetic</label>
-		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="natural"><img class="sort-mode-option-icon" src="../../assets/ui-icons/1to9_48.png" alt=""> Natural</label>
+		<label role="menuitemradio" aria-checked="true"><input type="radio" name="sortMode" value="none" checked><img class="sort-mode-option-icon" src="../../assets/ui-icons/close_48dp_000000_FILL0_wght500_GRAD200_opsz48.png" alt=""> None</label>
+		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="alphabetic"><img class="sort-mode-option-icon" src="../../assets/ui-icons/atoz_48.png" alt=""> Alphabetic</label>
+		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="natural"><img class="sort-mode-option-icon" src="../../assets/ui-icons/0to9_48.png" alt=""> Natural</label>
 	</div>
 
 	<div id="nonWebUrlHint" class="hint-popover" role="tooltip" popover>

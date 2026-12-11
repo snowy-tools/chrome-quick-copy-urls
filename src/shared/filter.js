@@ -17,8 +17,8 @@ const URL_SCHEME_PATTERN = /^([a-z][a-z\d+.-]*:)/i;
 
 export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterBlankUrls = options.filterBlankUrls ?? true;
-	const filterDuplicateUrls = options.filterDuplicateUrls ?? true;
-	const filterSpecialUrls = options.filterSpecialUrls ?? true;
+	const filterDuplicateUrls = options.filterDuplicateUrls ?? false;
+	const filterSpecialUrls = options.filterSpecialUrls ?? false;
 	const decodeUrls = options.decodeUrls ?? false;
 	const seenUrls = new Set();
 	

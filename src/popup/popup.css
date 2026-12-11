@@ -358,6 +358,11 @@ button.primary:focus-visible {
 	box-shadow: 0 2px 5px rgba(26, 115, 232, 0.28);
 }
 
+#reverseButton[aria-pressed="true"] {
+	border-color: #1a73e8;
+	background: #e8f0fe;
+}
+
 .hint-button:hover,
 .hint-button:focus-visible {
 	background: #e8eaed;
