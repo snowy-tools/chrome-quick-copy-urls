@@ -184,9 +184,13 @@ function bindDomElements() {
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
+		elements.sortModeMenu.addEventListener("focusout", onSortModeMenuFocusOut);
+		elements.sortModeMenu.addEventListener("keydown", onSortModeMenuKeyDown);
 	}
 	if (elements.sortMenuButton)
 		elements.sortMenuButton.addEventListener("click", onSortMenuButtonClicked);
+	if (elements.sortMenuButton)
+		elements.sortMenuButton.addEventListener("keydown", onSortMenuButtonKeyDown);
 	if (elements.refreshButton)
 		elements.refreshButton.addEventListener("click", onRefreshButtonClicked);
 	if (elements.copyButton)
@@ -859,8 +863,10 @@ async function onSortSelectChanged(event) {
 	});
 	reapplyFilterTabs(buildFormattedMessage);
 	
-	if (elements.sortModeMenu?.matches(":popover-open"))
+	if (elements.sortModeMenu?.matches(":popover-open")) {
 		elements.sortModeMenu.hidePopover();
+		elements.sortMenuButton?.focus();
+	}
 }
 
 /**
@@ -874,6 +880,75 @@ function onSortModeMenuToggled(event) {
 	
 	if (opened)
 		positionSortModeMenu();
+}
+
+/**
+ * メニュー内のキーボード操作を処理する。
+ *
+ * @param {KeyboardEvent} event keydownイベント。
+ */
+function onSortModeMenuKeyDown(event) {
+	if (!elements.sortModeMenu)
+		return;
+	
+	if (event.key === "Tab") {
+		event.preventDefault();
+		elements.sortModeMenu.hidePopover();
+		if (event.shiftKey) {
+			elements.sortMenuButton?.focus();
+		}
+		else {
+			elements.reverseButton?.focus();
+		}
+		return;
+	}
+	
+	if (event.key === "Escape") {
+		event.preventDefault();
+		elements.sortModeMenu.hidePopover();
+		elements.sortMenuButton?.focus();
+		return;
+	}
+
+	if ((event.key === "Enter" || event.key === " ") && event.target instanceof HTMLInputElement) {
+		event.preventDefault();
+		event.target.checked = true;
+		event.target.dispatchEvent(new Event("change", { bubbles: true }));
+		return;
+	}
+	
+	if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key))
+		return;
+	
+	event.preventDefault();
+	const radios = Array.from(elements.sortModeMenu.querySelectorAll('input[name="sortMode"]'));
+	if (radios.length === 0)
+		return;
+	
+	const currentIndex = radios.indexOf(document.activeElement);
+	let nextIndex = 0;
+	if (event.key === "ArrowDown")
+		nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % radios.length;
+	else if (event.key === "ArrowUp")
+		nextIndex = currentIndex < 0 ? radios.length - 1 : (currentIndex - 1 + radios.length) % radios.length;
+	else if (event.key === "End")
+		nextIndex = radios.length - 1;
+	
+	radios[nextIndex].focus();
+}
+
+/**
+ * メニュー外へフォーカスが移動したときにポップオーバーを閉じる。
+ *
+ * @param {FocusEvent} event focusoutイベント。
+ */
+function onSortModeMenuFocusOut(event) {
+	if (!elements.sortModeMenu?.matches(":popover-open"))
+		return;
+	if (event.relatedTarget instanceof Node && elements.sortModeMenu.contains(event.relatedTarget))
+		return;
+	
+	elements.sortModeMenu.hidePopover();
 }
 
 /**
@@ -935,9 +1010,53 @@ function updateSortModeUi() {
  */
 function onSortMenuButtonClicked() {
 	requestAnimationFrame(() => {
-		if (elements.sortModeMenu?.matches(":popover-open"))
+		if (elements.sortModeMenu?.matches(":popover-open")) {
 			positionSortModeMenu();
+			getCheckedSortModeRadio()?.focus();
+		}
 	});
+}
+
+/**
+ * ソートモードボタンのキーボード操作を処理する。
+ *
+ * @param {KeyboardEvent} event keydownイベント。
+ */
+function onSortMenuButtonKeyDown(event) {
+	if (!["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key))
+		return;
+	
+	event.preventDefault();
+	if (!elements.sortModeMenu)
+		return;
+	
+	if (elements.sortModeMenu.matches(":popover-open"))
+		elements.sortModeMenu.hidePopover();
+	else
+		elements.sortModeMenu.showPopover();
+	
+	requestAnimationFrame(() => {
+		if (!elements.sortModeMenu?.matches(":popover-open"))
+			return;
+		positionSortModeMenu();
+		const checkedRadio = getCheckedSortModeRadio();
+		if (event.key === "ArrowUp") {
+			const radios = Array.from(elements.sortModeMenu.querySelectorAll('input[name="sortMode"]'));
+			const checkedIndex = radios.indexOf(checkedRadio);
+			radios[checkedIndex > 0 ? checkedIndex - 1 : radios.length - 1]?.focus();
+		}
+		else
+			checkedRadio?.focus();
+	});
+}
+
+/**
+ * 現在選択中のソートモードラジオボタンを取得する。
+ *
+ * @returns {HTMLInputElement|null} 選択中のラジオボタン。
+ */
+function getCheckedSortModeRadio() {
+	return document.querySelector('input[name="sortMode"]:checked');
 }
 
 /**
