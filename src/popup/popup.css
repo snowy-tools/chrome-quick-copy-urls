@@ -127,26 +127,6 @@ label input {
 	line-height: 16px;
 }
 
-.title-whitespace-row {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-	flex-wrap: nowrap;
-}
-
-.title-whitespace-row label {
-	flex-shrink: 0;
-}
-
-.title-whitespace-row select {
-	box-sizing: border-box;
-	min-width: 0;
-	width: 100%;
-	padding: 2px 4px;
-	font-size: 12px;
-}
-
 .hint-button {
 	width: 14px;
 	min-height: 14px;

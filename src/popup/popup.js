@@ -48,7 +48,6 @@ const state = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
-	titleControlCharacterMode: "replace-with-space",
 	dirty: false,
 	compactTextareaHeightLines: 3.0,
 };
@@ -58,20 +57,6 @@ const FILTER_CHECKBOX_NAMES = [
 	"filterDuplicateUrls",
 	"filterSpecialUrls",
 ];
-
-/**
- * タイトル内の制御文字処理モードを正規化する。
- *
- * @param {unknown} mode 保存値。
- * @returns {"preserve"|"replace-with-space"|"escape-with-backslashes"} 正規化済みモード。
- */
-function normalizeTitleControlCharacterMode(mode) {
-	if (mode === "preserve")
-		return "preserve";
-	if (mode === "escape" || mode === "escape-with-backslashes")
-		return "escape-with-backslashes";
-	return "replace-with-space";
-}
 
 /**
  * ソートモードを正規化する。
@@ -113,7 +98,6 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
-	titleControlCharacterSelect: /** @type {HTMLSelectElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -130,8 +114,6 @@ const elements = {
 	nonWebUrlHint: /** @type {HTMLElement|null} */ null,
 	decodeUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
 	decodeUrlHint: /** @type {HTMLElement|null} */ null,
-	titleWhitespaceHintButton: /** @type {HTMLButtonElement|null} */ null,
-	titleWhitespaceHint: /** @type {HTMLElement|null} */ null,
 	compactDirtyEditNotice: /** @type {HTMLElement|null} */ null,
 	detailDirtyEditNotice: /** @type {HTMLElement|null} */ null,
 	resetEditedTextButtons: /** @type {NodeListOf<HTMLButtonElement>|null} */ null,
@@ -139,7 +121,6 @@ const elements = {
 
 let nonWebUrlHintPinned = false;
 let decodeUrlHintPinned = false;
-let titleWhitespaceHintPinned = false;
 
 function bindDomElements() {
 	// Fetch DOM elements after DOMContentLoaded
@@ -147,7 +128,6 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
-	elements.titleControlCharacterSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("titleControlCharacterMode");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -164,8 +144,6 @@ function bindDomElements() {
 	elements.nonWebUrlHint = /** @type {HTMLElement|null} */ document.getElementById("nonWebUrlHint");
 	elements.decodeUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("decodeUrlHintButton");
 	elements.decodeUrlHint = /** @type {HTMLElement|null} */ document.getElementById("decodeUrlHint");
-	elements.titleWhitespaceHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("titleWhitespaceHintButton");
-	elements.titleWhitespaceHint = /** @type {HTMLElement|null} */ document.getElementById("titleWhitespaceHint");
 	elements.compactDirtyEditNotice = /** @type {HTMLElement|null} */ document.getElementById("compactDirtyEditNotice");
 	elements.detailDirtyEditNotice = /** @type {HTMLElement|null} */ document.getElementById("detailDirtyEditNotice");
 	elements.resetEditedTextButtons = document.querySelectorAll(".reset-edited-text-button");
@@ -179,8 +157,6 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
-	if (elements.titleControlCharacterSelect)
-		elements.titleControlCharacterSelect.addEventListener("change", onTitleControlCharacterModeChanged);
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
@@ -221,15 +197,6 @@ function bindDomElements() {
 	}
 	if (elements.decodeUrlHint)
 		elements.decodeUrlHint.addEventListener("toggle", onDecodeUrlHintPopoverToggled);
-	if (elements.titleWhitespaceHintButton) {
-		elements.titleWhitespaceHintButton.addEventListener("mouseenter", onTitleWhitespaceHintHovered);
-		elements.titleWhitespaceHintButton.addEventListener("mouseleave", onTitleWhitespaceHintUnhovered);
-		elements.titleWhitespaceHintButton.addEventListener("focusout", onTitleWhitespaceHintUnfocused);
-		elements.titleWhitespaceHintButton.addEventListener("click", onTitleWhitespaceHintToggled);
-	}
-	if (elements.titleWhitespaceHint)
-		elements.titleWhitespaceHint.addEventListener("toggle", onTitleWhitespaceHintPopoverToggled);
-	
 	// Listen for runtime messages to update UI
 	chrome.runtime.onMessage.addListener(onRuntimeMessage);
 }
@@ -319,45 +286,6 @@ function hideDecodeUrlHint() {
 	hideHint(elements.decodeUrlHintButton, elements.decodeUrlHint);
 }
 
-function onTitleWhitespaceHintHovered(event) {
-	if (!titleWhitespaceHintPinned)
-		showTitleWhitespaceHint(event);
-}
-
-function onTitleWhitespaceHintUnhovered() {
-	hideTitleWhitespaceHint();
-}
-
-function onTitleWhitespaceHintUnfocused() {
-	hideTitleWhitespaceHint();
-}
-
-function onTitleWhitespaceHintToggled(event) {
-	titleWhitespaceHintPinned = !titleWhitespaceHintPinned;
-	if (titleWhitespaceHintPinned)
-		showTitleWhitespaceHint(event);
-	else
-		hideTitleWhitespaceHint();
-}
-
-function onTitleWhitespaceHintPopoverToggled(event) {
-	if (event.newState === "closed") {
-		titleWhitespaceHintPinned = false;
-		elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "false");
-		return;
-	}
-	elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "true");
-}
-
-function showTitleWhitespaceHint(event) {
-	showHint(event, elements.titleWhitespaceHintButton, elements.titleWhitespaceHint);
-}
-
-function hideTitleWhitespaceHint() {
-	titleWhitespaceHintPinned = false;
-	hideHint(elements.titleWhitespaceHintButton, elements.titleWhitespaceHint);
-}
-
 function showHint(event, button, popover) {
 	if (!popover || !button)
 		return;
@@ -430,11 +358,6 @@ async function initialize() {
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
 	state.sortMode = normalizeSortMode(data.sortMode);
 	state.reverseMode = data.reverseMode === true;
-	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(
-		data.titleControlCharacterMode ?? data.titleWhitespaceMode,
-	);
-	if (elements.titleControlCharacterSelect)
-		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -486,7 +409,6 @@ async function executeUrlCollection() {
 			filterDuplicateUrls: state.filterDuplicateUrls,
 			filterSpecialUrls: state.filterSpecialUrls,
 			decodeUrls: state.decodeUrls,
-			titleControlCharacterMode: state.titleControlCharacterMode,
 			sortMode: state.sortMode,
 			reverseMode: state.reverseMode,
 		});
@@ -543,9 +465,6 @@ async function getStoredData() {
 		decodeUrls: stored.decodeUrls ?? false,
 		sortMode: normalizeSortMode(stored.sortMode),
 		reverseMode: stored.reverseMode === true,
-		titleControlCharacterMode: normalizeTitleControlCharacterMode(
-			stored.titleControlCharacterMode ?? stored.titleWhitespaceMode,
-		),
 		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
 	};
 }
@@ -565,11 +484,6 @@ function loadStateFromAction(actionData) {
 	if (Object.prototype.hasOwnProperty.call(actionData, "sortMode"))
 		state.sortMode = normalizeSortMode(actionData.sortMode);
 	state.reverseMode = actionData.reverseMode === true;
-	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(
-		actionData.titleControlCharacterMode ?? actionData.titleWhitespaceMode ?? state.titleControlCharacterMode,
-	);
-	if (elements.titleControlCharacterSelect)
-		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -668,7 +582,7 @@ function renderProcessedTabs(tabs) {
 		processedTabs = [...processedTabs].reverse();
 	
 	if (elements.urlList)
-		elements.urlList.value = formatUrlList(processedTabs, state.format, state.titleControlCharacterMode);
+		elements.urlList.value = formatUrlList(processedTabs, state.format);
 	
 	setDirtyState(false);
 }
@@ -833,16 +747,6 @@ async function onDecodeSelectChanged(event) {
 	reapplyFilterTabs(buildFormattedMessage);
 }
 
-async function onTitleControlCharacterModeChanged(event) {
-	if (state.dirty)
-		return;
-	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(event.target.value);
-	await chrome.storage.local.set({
-		titleControlCharacterMode: state.titleControlCharacterMode,
-	});
-	reapplyFilterTabs(buildFormattedMessage);
-}
-
 /**
  * ソート方式の選択が変わったときに state と storage を更新する。
  *
@@ -892,14 +796,7 @@ function onSortModeMenuKeyDown(event) {
 		return;
 	
 	if (event.key === "Tab") {
-		event.preventDefault();
 		elements.sortModeMenu.hidePopover();
-		if (event.shiftKey) {
-			elements.sortMenuButton?.focus();
-		}
-		else {
-			elements.reverseButton?.focus();
-		}
 		return;
 	}
 	
@@ -1181,8 +1078,6 @@ function setDirtyState(dirty) {
 		elements.formatSelect.disabled = dirty;
 	if (elements.decodeSelect)
 		elements.decodeSelect.disabled = dirty;
-	if (elements.titleControlCharacterSelect)
-		elements.titleControlCharacterSelect.disabled = dirty;
 	if (elements.sortMenuButton)
 		elements.sortMenuButton.disabled = dirty;
 	if (elements.reverseButton)

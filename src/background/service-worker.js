@@ -68,7 +68,6 @@ const DEFAULT_PREFERENCES = {
 	filterDuplicateUrls: false,
 	filterSpecialUrls: false,
 	decodeUrls: false,
-	titleControlCharacterMode: "replace-with-space",
 	sortMode: "none",
 	reverseMode: false,
 };
@@ -83,24 +82,9 @@ const DEFAULT_LAST_CONDITION = {
 	filterDuplicateUrls: false,
 	filterSpecialUrls: false,
 	decodeUrls: false,
-	titleControlCharacterMode: "replace-with-space",
 	sortMode: "none",
 	reverseMode: false,
 };
-
-/**
- * タイトル内の制御文字処理モードを正規化する。
- *
- * @param {unknown} mode 保存値。
- * @returns {"preserve"|"replace-with-space"|"escape-with-backslashes"} 正規化済みモード。
- */
-function normalizeTitleControlCharacterMode(mode) {
-	if (mode === "preserve")
-		return "preserve";
-	if (mode === "escape" || mode === "escape-with-backslashes")
-		return "escape-with-backslashes";
-	return "replace-with-space";
-}
 
 /**
  * ソートモードを正規化する。
@@ -145,9 +129,6 @@ async function initializeStorageDefaults() {
 		format: current.format ?? DEFAULT_LAST_CONDITION.format,
 		tabScope: current.tabScope ?? current.collectRange ?? DEFAULT_LAST_CONDITION.tabScope,
 		...normalizedFilters,
-		titleControlCharacterMode: normalizeTitleControlCharacterMode(
-			current.titleControlCharacterMode ?? current.titleWhitespaceMode,
-		),
 		sortMode: normalizeSortMode(current.sortMode),
 		reverseMode: current.reverseMode === true,
 	});
@@ -156,6 +137,7 @@ async function initializeStorageDefaults() {
 		"actionButtonCollectRange",
 		"collectRange",
 		"titleWhitespaceMode",
+		"titleControlCharacterMode",
 	]);
 }
 
@@ -186,7 +168,6 @@ async function onActionClicked(tab) {
 		true,
 		tab.id,
 		filterOptions,
-		normalizeTitleControlCharacterMode(data.titleControlCharacterMode ?? data.titleWhitespaceMode),
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
 	);
@@ -230,7 +211,6 @@ async function onCommand(command, tab) {
 		true,
 		targetTabId,
 		filterOptions,
-		normalizeTitleControlCharacterMode(data.titleControlCharacterMode ?? data.titleWhitespaceMode),
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
 	);
@@ -270,7 +250,6 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
 		},
-		normalizeTitleControlCharacterMode(message.titleControlCharacterMode ?? message.titleWhitespaceMode),
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
 	).then(sendResponse, (error) => {
@@ -300,12 +279,11 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, titleControlCharacterMode = "replace-with-space", sortMode = "none", reverseMode = false) {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false) {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
-	titleControlCharacterMode = normalizeTitleControlCharacterMode(titleControlCharacterMode);
 	sortMode = normalizeSortMode(sortMode);
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
@@ -318,7 +296,6 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			tabScope: normalizedScope,
 			format,
 			...filterSettings,
-			titleControlCharacterMode,
 			sortMode,
 			reverseMode,
 		});
@@ -336,7 +313,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		let processedTabs = sortTabs(data.filteredTabs, sortMode, format);
 		if (reverseMode)
 			processedTabs = [...processedTabs].reverse();
-		const text = formatUrlList(processedTabs, format, titleControlCharacterMode);
+		const text = formatUrlList(processedTabs, format);
 		
 		const actionState = {
 			id: crypto.randomUUID(),
@@ -346,7 +323,6 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterDuplicateUrls,
 			filterSpecialUrls,
 			decodeUrls,
-			titleControlCharacterMode,
 			sortMode,
 			reverseMode,
 			filteredTabs: data.filteredTabs,

@@ -12,11 +12,11 @@ test("CSV and TSV escape delimiters and quotes", () => {
 	];
 
 	assert.equal(
-		formatUrlList(tabs, "csv", "preserve"),
+		formatUrlList(tabs, "csv"),
 		'"Alpha, ""Beta""","https://example.com/a,b"\n"Line\nbreak",https://example.com/line\tbreak\n',
 	);
 	assert.equal(
-		formatUrlList(tabs, "tsv", "preserve"),
+		formatUrlList(tabs, "tsv"),
 		'"Alpha, ""Beta"""\thttps://example.com/a,b\n"Line\nbreak"\t"https://example.com/line\tbreak"\n',
 	);
 });
@@ -43,12 +43,10 @@ test("unsupported format falls back to one URL per line", () => {
 	);
 });
 
-test("title whitespace modes preserve, replace, or escape control characters", () => {
+test("tab titles pass control characters to existing output formatters", () => {
 	const tabs = [{ title: "Alpha\tBeta\r\nGamma", url: "https://example.com" }];
 
-	assert.equal(formatUrlList(tabs, "csv", "preserve"), '"Alpha\tBeta\r\nGamma",https://example.com\n');
-	assert.equal(formatUrlList(tabs, "csv", "replace-with-space"), "Alpha Beta Gamma,https://example.com\n");
-	assert.equal(formatUrlList(tabs, "csv", "escape-with-backslashes"), "Alpha\\tBeta\\r\\nGamma,https://example.com\n");
+	assert.equal(formatUrlList(tabs, "csv"), '"Alpha\tBeta\r\nGamma",https://example.com\n');
 });
 
 test("sortLines supports alphabetic and natural ordering", () => {
