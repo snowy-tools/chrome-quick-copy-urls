@@ -903,8 +903,8 @@ function updateSortModeUi() {
 	}
 	
 	if (elements.sortMenuButton) {
-		elements.sortMenuButton.title = "Choose sort mode";
-		elements.sortMenuButton.setAttribute("aria-label", `Choose sort mode (${modeLabel})`);
+		elements.sortMenuButton.title = "Choose URL sort mode";
+		elements.sortMenuButton.setAttribute("aria-label", `Choose URL sort mode (${modeLabel})`);
 	}
 }
 

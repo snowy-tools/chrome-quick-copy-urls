@@ -57,16 +57,16 @@ test("sortLines supports alphabetic and natural ordering", () => {
 	assert.deepEqual(sortLines(lines, "natural"), ["item1", "Item2", "item10"]);
 });
 
-test("sortTabs sorts tab records by format-specific display values", () => {
+test("sortTabs sorts tab records by decoded URL values regardless of format", () => {
 	const tabs = [
-		{ title: "Item 10", url: "https://example.com/10" },
-		{ title: "Item 2", url: "https://example.com/2" },
-		{ title: "Item 1", url: "https://example.com/1" },
+		{ title: "Third title", url: "https://example.com/10" },
+		{ title: "Second title", url: "https://example.com/2" },
+		{ title: "First title", url: "https://example.com/1" },
 	];
 
 	assert.deepEqual(
 		sortTabs(tabs, "natural", "csv").map(tab => tab.title),
-		["Item 1", "Item 2", "Item 10"],
+		["First title", "Second title", "Third title"],
 	);
 	assert.deepEqual(
 		sortTabs(tabs, "natural", "url").map(tab => tab.url),

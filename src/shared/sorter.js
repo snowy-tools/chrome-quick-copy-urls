@@ -31,16 +31,7 @@ export function sortLines(lines, sortMode = "none") {
  */
 export function sortTabs(tabs, sortMode = "none", format = "url") {
 	const values = Array.isArray(tabs) ? [...tabs] : [];
-	const titleBasedFormats = new Set([
-		"csv",
-		"tsv",
-		"json",
-		"html-link",
-		"markdown-link",
-	]);
 	const getSortValue = tab => {
-		if (titleBasedFormats.has(format))
-			return String(tab.title ?? "");
 		return String(tab.url ?? "");
 	};
 
