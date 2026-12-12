@@ -24,7 +24,6 @@ The quick access to key features and a clean UI makes collecting tab information
 - **Optional URL filters:** Exclude blank, duplicate, and non-web URLs.
 - **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
 - **Natural sorting:** Choose alphabetic or natural sort order for the collected URLs.
-- **Title whitespace handling:** Preserve, replace, or backslash-escape tab characters and line breaks in tab titles.
 - **CSV/TSV escaping:** Quote and escape title and URL cells when needed so spreadsheet software receives valid rows.
 
 ## Usage
@@ -47,7 +46,6 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 - **Refresh / Copy**: re-collect URLs and copy it manually after changing settings.
 - **Sort / Reverse order**: rearrange the collected URL list using the alphabetic or natural mode shown beside the sort button.
 - **Decode URLs (optional)**: convert percent-encoded characters in URLs for copy. Use the hint button for details.
-- **Escape whitespace in titles (optional)**: choose whether tab characters and line breaks in tab titles are preserved, replaced with spaces, or escaped with backslashes. Use the hint button for details.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.
 
@@ -120,6 +118,6 @@ This avoids ad-hoc `chore: prepare release` / `chore: retry release` commits pur
 - It requests these permissions: `tabs`, `storage`, `clipboardWrite`, and `offscreen`.
 - No host permissions are requested, and the extension uses Chrome's tabs API without reading page contents.
 - Clipboard writes are handled through the offscreen document required by Manifest V3.
-- Popup display mode, sort mode, title whitespace handling, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, and collection results are held temporarily in memory and are not persisted there.
+- Popup display mode, sort mode, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, and collection results are held temporarily in memory and are not persisted there.
 - When you copy a collection, its generated text is written to the system clipboard.
 - The popup and background script share the same collection logic, so the current text area and the last action state stay in sync.
