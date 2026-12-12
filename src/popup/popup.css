@@ -370,13 +370,20 @@ body.compact textarea {
 	font-weight: 600;
 }
 
-.sort-mode-menu label {
+.sort-mode-option {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 32px;
 	padding: 6px 8px;
+	border: 0;
 	border-radius: 6px;
+	background: transparent;
+	color: inherit;
 	font-size: 13px;
+	text-align: left;
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 
 .sort-mode-option-icon {
@@ -386,8 +393,9 @@ body.compact textarea {
 	flex-shrink: 0;
 }
 
-.sort-mode-menu label:hover,
-.sort-mode-menu label:has(input:checked) {
+.sort-mode-option:hover,
+.sort-mode-option:focus-visible,
+.sort-mode-option[aria-selected="true"] {
 	background: #e8f0fe;
 }
 
@@ -555,8 +563,9 @@ body.compact #detailControls {
 		filter: invert(1);
 	}
 
-	.sort-mode-menu label:hover,
-	.sort-mode-menu label:has(input:checked) {
+	.sort-mode-option:hover,
+	.sort-mode-option:focus-visible,
+	.sort-mode-option[aria-selected="true"] {
 		background: #3c4043;
 	}
 

@@ -29,7 +29,7 @@
 		<section id="detailControls">
 			<div class="actions-row">
 				<div class="actions actions-left">
-					<button id="sortMenuButton" class="action-button sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false" aria-haspopup="menu" aria-controls="sortModeMenu" role="combobox">
+					<button id="sortMenuButton" class="action-button sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false" aria-haspopup="listbox" aria-controls="sortModeMenu" role="combobox">
 						<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/sort_disabled_48.png" alt="">
 					</button>
 					<button id="reverseButton" class="action-button" type="button" title="Reverse order" aria-label="Reverse order" aria-pressed="false">
@@ -92,11 +92,11 @@
 		</section>
 	</main>
 
-	<div id="sortModeMenu" class="sort-mode-menu" role="menu" popover>
+	<div id="sortModeMenu" class="sort-mode-menu" role="listbox" aria-label="Sort mode" popover>
 		<p class="sort-mode-menu-title">Sort mode</p>
-		<label role="menuitemradio" aria-checked="true"><input type="radio" name="sortMode" value="none" checked><img class="sort-mode-option-icon" src="../../assets/ui-icons/close_48dp_000000_FILL0_wght500_GRAD200_opsz48.png" alt=""> None</label>
-		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="alphabetic"><img class="sort-mode-option-icon" src="../../assets/ui-icons/atoz_48.png" alt=""> Alphabetic</label>
-		<label role="menuitemradio" aria-checked="false"><input type="radio" name="sortMode" value="natural"><img class="sort-mode-option-icon" src="../../assets/ui-icons/0to9_48.png" alt=""> Natural</label>
+		<button class="sort-mode-option" type="button" role="option" data-sort-mode="none" aria-selected="true"><img class="sort-mode-option-icon" src="../../assets/ui-icons/close_48dp_000000_FILL0_wght500_GRAD200_opsz48.png" alt=""> <span>None</span></button>
+		<button class="sort-mode-option" type="button" role="option" data-sort-mode="alphabetic" aria-selected="false"><img class="sort-mode-option-icon" src="../../assets/ui-icons/atoz_48.png" alt=""> <span>Alphabetic</span></button>
+		<button class="sort-mode-option" type="button" role="option" data-sort-mode="natural" aria-selected="false"><img class="sort-mode-option-icon" src="../../assets/ui-icons/0to9_48.png" alt=""> <span>Natural</span></button>
 	</div>
 
 	<div id="nonWebUrlHint" class="hint-popover" role="tooltip" popover>

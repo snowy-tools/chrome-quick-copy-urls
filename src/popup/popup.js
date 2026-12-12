@@ -121,6 +121,7 @@ const elements = {
 
 let nonWebUrlHintPinned = false;
 let decodeUrlHintPinned = false;
+let pendingSortMode = null;
 
 function bindDomElements() {
 	// Fetch DOM elements after DOMContentLoaded
@@ -158,10 +159,12 @@ function bindDomElements() {
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
 	if (elements.sortModeMenu) {
-		elements.sortModeMenu.addEventListener("change", onSortSelectChanged);
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
 		elements.sortModeMenu.addEventListener("focusout", onSortModeMenuFocusOut);
 		elements.sortModeMenu.addEventListener("keydown", onSortModeMenuKeyDown);
+		for (const option of elements.sortModeMenu.querySelectorAll(".sort-mode-option")) {
+			option.addEventListener("click", onSortModeOptionClicked);
+		}
 	}
 	if (elements.sortMenuButton)
 		elements.sortMenuButton.addEventListener("click", onSortMenuButtonClicked);
@@ -748,32 +751,6 @@ async function onDecodeSelectChanged(event) {
 }
 
 /**
- * ソート方式の選択が変わったときに state と storage を更新する。
- *
- * @param {Event} event changeイベント。
- * @returns {Promise<void>} 更新完了時に解決する Promise。
- */
-async function onSortSelectChanged(event) {
-	if (event.target.name !== "sortMode")
-		return;
-	if (state.dirty)
-		return;
-	
-	state.sortMode = normalizeSortMode(event.target.value);
-	updateSortModeUi();
-	
-	await chrome.storage.local.set({
-		sortMode: state.sortMode,
-	});
-	reapplyFilterTabs(buildFormattedMessage);
-	
-	if (elements.sortModeMenu?.matches(":popover-open")) {
-		elements.sortModeMenu.hidePopover();
-		elements.sortMenuButton?.focus();
-	}
-}
-
-/**
  * ポップオーバーの開閉状態をボタンへ反映する。
  *
  * @param {Event} event toggleイベント。
@@ -782,8 +759,16 @@ function onSortModeMenuToggled(event) {
 	const opened = event.newState === "open";
 	elements.sortMenuButton?.setAttribute("aria-expanded", String(opened));
 	
-	if (opened)
+	if (opened) {
+		pendingSortMode = null;
 		positionSortModeMenu();
+		requestAnimationFrame(() => {
+			getSelectedSortModeOption()?.focus();
+		});
+	}
+	else {
+		pendingSortMode = null;
+	}
 }
 
 /**
@@ -796,21 +781,27 @@ function onSortModeMenuKeyDown(event) {
 		return;
 	
 	if (event.key === "Tab") {
+		event.preventDefault();
 		elements.sortModeMenu.hidePopover();
+		commitPendingSortMode();
+		moveFocusFromSortMenuButton(event.shiftKey);
 		return;
 	}
 	
 	if (event.key === "Escape") {
 		event.preventDefault();
+		pendingSortMode = null;
 		elements.sortModeMenu.hidePopover();
 		elements.sortMenuButton?.focus();
 		return;
 	}
 
-	if ((event.key === "Enter" || event.key === " ") && event.target instanceof HTMLInputElement) {
+	if ((event.key === "Enter" || event.key === " ") && event.target instanceof HTMLElement) {
 		event.preventDefault();
-		event.target.checked = true;
-		event.target.dispatchEvent(new Event("change", { bubbles: true }));
+		pendingSortMode = normalizeSortMode(event.target.dataset.sortMode);
+		commitPendingSortMode();
+		elements.sortModeMenu.hidePopover();
+		elements.sortMenuButton?.focus();
 		return;
 	}
 	
@@ -818,20 +809,36 @@ function onSortModeMenuKeyDown(event) {
 		return;
 	
 	event.preventDefault();
-	const radios = Array.from(elements.sortModeMenu.querySelectorAll('input[name="sortMode"]'));
-	if (radios.length === 0)
+	const options = getSortModeOptions();
+	if (options.length === 0)
 		return;
 	
-	const currentIndex = radios.indexOf(document.activeElement);
+	const currentIndex = options.indexOf(document.activeElement);
 	let nextIndex = 0;
 	if (event.key === "ArrowDown")
-		nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % radios.length;
+		nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % options.length;
 	else if (event.key === "ArrowUp")
-		nextIndex = currentIndex < 0 ? radios.length - 1 : (currentIndex - 1 + radios.length) % radios.length;
+		nextIndex = currentIndex < 0 ? options.length - 1 : (currentIndex - 1 + options.length) % options.length;
 	else if (event.key === "End")
-		nextIndex = radios.length - 1;
+		nextIndex = options.length - 1;
 	
-	radios[nextIndex].focus();
+	pendingSortMode = normalizeSortMode(options[nextIndex].dataset.sortMode);
+	options[nextIndex].focus();
+}
+
+/**
+ * メニュー内の項目がクリックされたときに確定する。
+ *
+ * @param {MouseEvent} event clickイベント。
+ */
+function onSortModeOptionClicked(event) {
+	if (!(event.currentTarget instanceof HTMLElement))
+		return;
+	
+	pendingSortMode = normalizeSortMode(event.currentTarget.dataset.sortMode);
+	commitPendingSortMode();
+	elements.sortModeMenu?.hidePopover();
+	elements.sortMenuButton?.focus();
 }
 
 /**
@@ -846,6 +853,7 @@ function onSortModeMenuFocusOut(event) {
 		return;
 	
 	elements.sortModeMenu.hidePopover();
+	commitPendingSortMode();
 }
 
 /**
@@ -890,10 +898,8 @@ function updateSortModeUi() {
 				? "../../assets/ui-icons/numeric_sort_48.png"
 				: "../../assets/ui-icons/alphabetic_sort_48.png";
 	
-	for (const radio of document.querySelectorAll('input[name="sortMode"]')) {
-		const checked = radio.value === state.sortMode;
-		radio.checked = checked;
-		radio.parentElement?.setAttribute("aria-checked", String(checked));
+	for (const option of getSortModeOptions()) {
+		option.setAttribute("aria-selected", String(option.dataset.sortMode === state.sortMode));
 	}
 	
 	if (elements.sortMenuButton) {
@@ -909,7 +915,7 @@ function onSortMenuButtonClicked() {
 	requestAnimationFrame(() => {
 		if (elements.sortModeMenu?.matches(":popover-open")) {
 			positionSortModeMenu();
-			getCheckedSortModeRadio()?.focus();
+			getSelectedSortModeOption()?.focus();
 		}
 	});
 }
@@ -936,24 +942,86 @@ function onSortMenuButtonKeyDown(event) {
 		if (!elements.sortModeMenu?.matches(":popover-open"))
 			return;
 		positionSortModeMenu();
-		const checkedRadio = getCheckedSortModeRadio();
+		const selectedOption = getSelectedSortModeOption();
 		if (event.key === "ArrowUp") {
-			const radios = Array.from(elements.sortModeMenu.querySelectorAll('input[name="sortMode"]'));
-			const checkedIndex = radios.indexOf(checkedRadio);
-			radios[checkedIndex > 0 ? checkedIndex - 1 : radios.length - 1]?.focus();
+			const options = getSortModeOptions();
+			const selectedIndex = options.indexOf(selectedOption);
+			const nextIndex = selectedIndex > 0 ? selectedIndex - 1 : options.length - 1;
+			pendingSortMode = normalizeSortMode(options[nextIndex]?.dataset.sortMode);
+			options[nextIndex]?.focus();
 		}
 		else
-			checkedRadio?.focus();
+			selectedOption?.focus();
 	});
 }
 
 /**
- * 現在選択中のソートモードラジオボタンを取得する。
+ * ソートモードの選択肢を取得する。
  *
- * @returns {HTMLInputElement|null} 選択中のラジオボタン。
+ * @returns {HTMLElement[]} 選択肢。
  */
-function getCheckedSortModeRadio() {
-	return document.querySelector('input[name="sortMode"]:checked');
+function getSortModeOptions() {
+	if (!elements.sortModeMenu)
+		return [];
+	return Array.from(elements.sortModeMenu.querySelectorAll("[data-sort-mode]"));
+}
+
+/**
+ * 現在確定中のソートモード選択肢を取得する。
+ *
+ * @returns {HTMLElement|null} 選択中の選択肢。
+ */
+function getSelectedSortModeOption() {
+	return getSortModeOptions().find((option) => option.dataset.sortMode === state.sortMode) ?? null;
+}
+
+/**
+ * メニューで保留中のソートモードを確定し、設定と出力を更新する。
+ *
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function commitPendingSortMode() {
+	if (!pendingSortMode || state.dirty)
+		return;
+	
+	const nextMode = normalizeSortMode(pendingSortMode);
+	pendingSortMode = null;
+	if (nextMode === state.sortMode)
+		return;
+	
+	state.sortMode = nextMode;
+	updateSortModeUi();
+	await chrome.storage.local.set({
+		sortMode: state.sortMode,
+	});
+	reapplyFilterTabs(buildFormattedMessage);
+}
+
+/**
+ * ソートメニューを基準に通常のDOM順序へフォーカスを移動する。
+ *
+ * @param {boolean} backwards Shift+Tabの場合はtrue。
+ */
+function moveFocusFromSortMenuButton(backwards) {
+	if (!elements.sortMenuButton)
+		return;
+	
+	const candidates = Array.from(document.querySelectorAll(
+		"button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])",
+	)).filter((element) => {
+		if (!(element instanceof HTMLElement))
+			return false;
+		if (element.closest("#sortModeMenu"))
+			return false;
+		return element.getClientRects().length > 0;
+	});
+	
+	const triggerIndex = candidates.indexOf(elements.sortMenuButton);
+	if (triggerIndex < 0)
+		return;
+	
+	const nextIndex = backwards ? triggerIndex - 1 : triggerIndex + 1;
+	candidates[nextIndex]?.focus();
 }
 
 /**
@@ -1085,8 +1153,8 @@ function setDirtyState(dirty) {
 	if (elements.refreshButton)
 		elements.refreshButton.disabled = dirty;
 	
-	for (const radio of document.querySelectorAll('input[name="sortMode"]'))
-		radio.disabled = dirty;
+	for (const option of getSortModeOptions())
+		option.disabled = dirty;
 	
 	if (dirty && elements.sortModeMenu?.matches(":popover-open"))
 		elements.sortModeMenu.hidePopover();
