@@ -17,13 +17,14 @@ The quick access to key features and a clean UI makes collecting tab information
 ## Features
 
 - **Instant copy with minimal steps:** Keyboard shortcuts for each tab collection scope, plus an action button that copies using the configured settings.
-- **Popup controls and feedback:** Change which tabs to collect and the output format, sort or reverse the URL list, refresh it, and copy it manually. An animated text highlight makes each action's result easy to notice.
+- **Text editing before copying:** Remove unwanted entries or correct collected text directly in the popup before copying.
+- **Popup controls and feedback:** Change which tabs to collect and the output format, sort mode, order reversion, retrying collection, and copy it manually. An animated text highlight makes each action's result easy to notice.
 - **Collapsible popup:** Hide the detail options for a simpler, less cluttered view.
 - **Flexible tab collection scope:** Choose the current tab, selected tabs, a tab group, the current window, or all tabs.
 - **Multiple output formats:** URL list, TSV, CSV, JSON, Markdown, and HTML.
 - **Optional URL filters:** Exclude blank, duplicate, and non-web URLs.
 - **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
-- **Natural sorting:** Choose alphabetic or natural sort order for the collected URLs.
+- **Sorting:** Choose no sorting, alphabetic sorting, or natural sorting. Sorting uses the collected URL values after URL decoding is applied.
 - **CSV/TSV escaping:** Quote and escape title and URL cells when needed so spreadsheet software receives valid rows.
 
 ## Usage
@@ -44,7 +45,8 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 
 - Choose which tabs to collect and the output format interactively.
 - **Refresh / Copy**: re-collect URLs and copy it manually after changing settings.
-- **Sort / Reverse order**: rearrange the collected URL list using the alphabetic or natural mode shown beside the sort button.
+- **Sort / Reverse order**: rearrange the collected URL list using no sorting, alphabetic sorting, or natural sorting; sorting uses URL values after optional decoding.
+- **Edit collected text**: remove unnecessary entries or make corrections in the text area before copying. Text consistency checks are not performed. Editing locks collection and formatting controls until **Reset edits** restores the formatted text or a new collection starts.
 - **Decode URLs (optional)**: convert percent-encoded characters in URLs for copy. Use the hint button for details.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.
@@ -118,6 +120,6 @@ This avoids ad-hoc `chore: prepare release` / `chore: retry release` commits pur
 - It requests these permissions: `tabs`, `storage`, `clipboardWrite`, and `offscreen`.
 - No host permissions are requested, and the extension uses Chrome's tabs API without reading page contents.
 - Clipboard writes are handled through the offscreen document required by Manifest V3.
-- Popup display mode, sort mode, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, and collection results are held temporarily in memory and are not persisted there.
+- Popup display mode, sort mode, reverse order, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, manually edited text, and collection results are held temporarily in memory and are not persisted there.
 - When you copy a collection, its generated text is written to the system clipboard.
 - The popup and background script share the same collection logic, so the current text area and the last action state stay in sync.
