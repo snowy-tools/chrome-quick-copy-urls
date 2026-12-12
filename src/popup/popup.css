@@ -1,6 +1,7 @@
 :root {
 	color-scheme: light dark;
 	font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--action-control-size: 34px;
 }
 
 body {
@@ -27,8 +28,8 @@ p {
 }
 
 .icon-button {
-	width: 30px;
-	height: 30px;
+	width: 32px;
+	height: 32px;
 	padding: 0;
 	border: 1px solid #dadce0;
 	border-radius: 7px;
@@ -115,6 +116,17 @@ label input {
 	flex-shrink: 0;
 }
 
+
+.filter-label-row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.filter-label-row label {
+	line-height: 16px;
+}
+
 .title-whitespace-row {
 	display: flex;
 	align-items: center;
@@ -133,16 +145,6 @@ label input {
 	width: 100%;
 	padding: 2px 4px;
 	font-size: 12px;
-}
-
-.filter-label-row {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-}
-
-.filter-label-row label {
-	line-height: 16px;
 }
 
 .hint-button {
@@ -226,6 +228,112 @@ textarea {
 	overflow-x: auto;
 }
 
+.dirty-edit-notice {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 8px;
+	border: 1px solid #f9ab00;
+	border-radius: 7px;
+	background: #fff8e1;
+	color: #5f4700;
+	font-size: 12px;
+}
+
+.dirty-edit-notice[hidden] {
+	display: none;
+}
+
+.dirty-edit-notice p {
+	min-width: 0;
+	white-space: nowrap;
+}
+
+.dirty-edit-notice button {
+	flex-shrink: 0;
+}
+
+.compact-dirty-edit-notice {
+	margin-top: 8px;
+	height: var(--action-control-size);
+	box-sizing: border-box;
+	padding: 3px 6px;
+}
+
+.detail-dirty-edit-notice {
+	flex: 1;
+	min-width: 0;
+	align-self: stretch;
+	box-sizing: border-box;
+	margin: 0;
+	height: var(--action-control-size);
+	padding: 0 6px;
+}
+
+.action-button,
+.sort-menu-button {
+	width: var(--action-control-size);
+	min-width: var(--action-control-size);
+	height: var(--action-control-size);
+	padding: 2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+}
+
+.reset-edited-text-button {
+	flex: 0 0 26px;
+	width: 28px;
+	min-width: 28px;
+	height: 28px;
+	min-height: 28px;
+	margin: 0px;
+	padding: 2px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border-color: transparent;
+	background: transparent;
+	color: #5f4700;
+}
+
+.reset-edited-text-button img {
+	width: 20px;
+	height: 20px;
+}
+
+.reset-edited-text-button:hover,
+.reset-edited-text-button:focus-visible {
+	border-color: #a67c00;
+	background: rgba(249, 171, 0, 0.22);
+	box-shadow: none;
+}
+
+button:disabled,
+select:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
+	background: #e8eaed;
+	border-style: dashed;
+	box-shadow: none;
+}
+
+fieldset:disabled,
+fieldset:disabled label,
+fieldset:disabled legend,
+fieldset:disabled input,
+fieldset:disabled select {
+	cursor: not-allowed;
+	opacity: 0.55;
+}
+
+fieldset:disabled label {
+	color: #9aa0a6;
+}
+
 body.compact textarea {
 	resize: none;
 }
@@ -233,7 +341,7 @@ body.compact textarea {
 .actions-row {
 	display: flex;
 	justify-content: space-between;
-	align-items: center;
+	align-items: stretch;
 	gap: 8px;
 	margin-top: 8px;
 }
@@ -251,33 +359,13 @@ body.compact textarea {
 	justify-content: flex-end;
 }
 
-.sort-control {
-	display: flex;
-	align-items: stretch;
-}
-
-.sort-control button {
-	min-height: 32px;
-}
-
-.sort-control .sort-primary {
-	padding: 0 8px;
-	border-radius: 7px 0 0 7px;
-}
-
-.sort-control .sort-menu-button {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	padding: 0 8px;
-	border-left: 0;
-	border-radius: 0 7px 7px 0;
+.sort-menu-button {
 	font-size: 12px;
 }
 
 .sort-mode-icon {
-	width: 20px;
-	height: 20px;
+	width: 24px;
+	height: 24px;
 	object-fit: contain;
 }
 
@@ -335,13 +423,19 @@ button.primary {
 	color: #fff;
 }
 
+#copyButton {
+	min-width: 48px;
+	height: var(--action-control-size);
+	padding: 0 10px;
+	box-sizing: border-box;
+}
+
 button,
 .icon-button,
 .hint-button {
-	transition:
-		background-color 120ms ease,
-		border-color 120ms ease,
-		box-shadow 120ms ease;
+	transition: background-color 120ms ease,
+	border-color 120ms ease,
+	box-shadow 120ms ease;
 }
 
 button:hover,
@@ -535,5 +629,33 @@ body.compact #detailControls {
 
 	.status.error {
 		color: #f28b82;
+	}
+
+	.dirty-edit-notice {
+		border-color: #fdd663;
+		background: #3b3520;
+		color: #fdd663;
+	}
+
+	.reset-edited-text-button img {
+		filter: invert(1);
+	}
+
+	.reset-edited-text-button {
+		border-color: transparent;
+		background: transparent;
+		color: #fdd663;
+	}
+
+	.reset-edited-text-button:hover,
+	.reset-edited-text-button:focus-visible {
+		border-color: #ffe69b;
+		background: rgba(253, 214, 99, 0.22);
+	}
+
+	button:disabled,
+	select:disabled {
+		background: #35363a;
+		border-color: #5f6368;
 	}
 }

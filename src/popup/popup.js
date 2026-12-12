@@ -99,7 +99,7 @@ function syncFilterState(filterOptions = {}) {
 		if (checkbox)
 			checkbox.checked = state[name];
 	}
-
+	
 	const decodeCheckbox = document.querySelector('input[name="decodeUrls"]');
 	if (decodeCheckbox)
 		decodeCheckbox.checked = state.decodeUrls;
@@ -124,7 +124,6 @@ const elements = {
 	settingsButton: /** @type {HTMLButtonElement|null} */ null,
 	refreshButton: /** @type {HTMLButtonElement|null} */ null,
 	copyButton: /** @type {HTMLButtonElement|null} */ null,
-	sortButton: /** @type {HTMLButtonElement|null} */ null,
 	reverseButton: /** @type {HTMLButtonElement|null} */ null,
 	reverseModeIcon: /** @type {HTMLImageElement|null} */ null,
 	nonWebUrlHintButton: /** @type {HTMLButtonElement|null} */ null,
@@ -133,6 +132,9 @@ const elements = {
 	decodeUrlHint: /** @type {HTMLElement|null} */ null,
 	titleWhitespaceHintButton: /** @type {HTMLButtonElement|null} */ null,
 	titleWhitespaceHint: /** @type {HTMLElement|null} */ null,
+	compactDirtyEditNotice: /** @type {HTMLElement|null} */ null,
+	detailDirtyEditNotice: /** @type {HTMLElement|null} */ null,
+	resetEditedTextButtons: /** @type {NodeListOf<HTMLButtonElement>|null} */ null,
 };
 
 let nonWebUrlHintPinned = false;
@@ -156,7 +158,6 @@ function bindDomElements() {
 	elements.settingsButton = /** @type {HTMLButtonElement|null} */ document.getElementById("settingsButton");
 	elements.refreshButton = /** @type {HTMLButtonElement|null} */ document.getElementById("refreshButton");
 	elements.copyButton = /** @type {HTMLButtonElement|null} */ document.getElementById("copyButton");
-	elements.sortButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortButton");
 	elements.reverseButton = /** @type {HTMLButtonElement|null} */ document.getElementById("reverseButton");
 	elements.reverseModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("reverseModeIcon");
 	elements.nonWebUrlHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("nonWebUrlHintButton");
@@ -165,6 +166,9 @@ function bindDomElements() {
 	elements.decodeUrlHint = /** @type {HTMLElement|null} */ document.getElementById("decodeUrlHint");
 	elements.titleWhitespaceHintButton = /** @type {HTMLButtonElement|null} */ document.getElementById("titleWhitespaceHintButton");
 	elements.titleWhitespaceHint = /** @type {HTMLElement|null} */ document.getElementById("titleWhitespaceHint");
+	elements.compactDirtyEditNotice = /** @type {HTMLElement|null} */ document.getElementById("compactDirtyEditNotice");
+	elements.detailDirtyEditNotice = /** @type {HTMLElement|null} */ document.getElementById("detailDirtyEditNotice");
+	elements.resetEditedTextButtons = document.querySelectorAll(".reset-edited-text-button");
 	
 	// Register event listeners if elements exist
 	if (elements.tabScopeSelect)
@@ -191,12 +195,12 @@ function bindDomElements() {
 		elements.modeButton.addEventListener("click", onModeButtonToggled);
 	if (elements.settingsButton)
 		elements.settingsButton.addEventListener("click", onSettingsButtonClicked);
-	if (elements.sortButton)
-		elements.sortButton.addEventListener("click", onSortButtonClicked);
 	if (elements.reverseButton)
 		elements.reverseButton.addEventListener("click", onReverseButtonClicked);
 	if (elements.urlList)
 		elements.urlList.addEventListener("input", onUrlListChanged);
+	for (const resetButton of elements.resetEditedTextButtons)
+		resetButton.addEventListener("click", onResetEditedTextButtonClicked);
 	if (elements.nonWebUrlHintButton) {
 		elements.nonWebUrlHintButton.addEventListener("mouseenter", onNonWebUrlHintHovered);
 		elements.nonWebUrlHintButton.addEventListener("mouseleave", onNonWebUrlHintUnhovered);
@@ -244,7 +248,7 @@ function onNonWebUrlHintUnfocused() {
 
 function onNonWebUrlHintToggled(event) {
 	nonWebUrlHintPinned = !nonWebUrlHintPinned;
-
+	
 	if (nonWebUrlHintPinned)
 		showNonWebUrlHint(event);
 	else
@@ -257,7 +261,7 @@ function onNonWebUrlHintPopoverToggled(event) {
 		elements.nonWebUrlHintButton?.setAttribute("aria-expanded", "false");
 		return;
 	}
-
+	
 	elements.nonWebUrlHintButton?.setAttribute("aria-expanded", "true");
 }
 
@@ -285,7 +289,7 @@ function onDecodeUrlHintUnfocused() {
 
 function onDecodeUrlHintToggled(event) {
 	decodeUrlHintPinned = !decodeUrlHintPinned;
-
+	
 	if (decodeUrlHintPinned)
 		showDecodeUrlHint(event);
 	else
@@ -298,7 +302,7 @@ function onDecodeUrlHintPopoverToggled(event) {
 		elements.decodeUrlHintButton?.setAttribute("aria-expanded", "false");
 		return;
 	}
-
+	
 	elements.decodeUrlHintButton?.setAttribute("aria-expanded", "true");
 }
 
@@ -326,7 +330,6 @@ function onTitleWhitespaceHintUnfocused() {
 
 function onTitleWhitespaceHintToggled(event) {
 	titleWhitespaceHintPinned = !titleWhitespaceHintPinned;
-
 	if (titleWhitespaceHintPinned)
 		showTitleWhitespaceHint(event);
 	else
@@ -339,7 +342,6 @@ function onTitleWhitespaceHintPopoverToggled(event) {
 		elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "false");
 		return;
 	}
-
 	elements.titleWhitespaceHintButton?.setAttribute("aria-expanded", "true");
 }
 
@@ -355,7 +357,7 @@ function hideTitleWhitespaceHint() {
 function showHint(event, button, popover) {
 	if (!popover || !button)
 		return;
-
+	
 	if (typeof popover.showPopover === "function") {
 		if (!popover.matches(":popover-open")) {
 			const gap = 12;
@@ -364,26 +366,26 @@ function showHint(event, button, popover) {
 				&& event.type === "mouseenter";
 			const anchorX = pointerTriggered ? event.clientX : buttonRect.right;
 			const anchorY = pointerTriggered ? event.clientY : buttonRect.bottom;
-
+			
 			popover.style.left = `${anchorX + gap}px`;
 			popover.style.top = `${anchorY + gap}px`;
 			popover.showPopover();
-
+			
 			const popoverRect = popover.getBoundingClientRect();
 			let left = anchorX + gap;
 			let top = anchorY + gap;
-
+			
 			if (left + popoverRect.width > window.innerWidth - gap)
 				left = anchorX - popoverRect.width - gap;
 			if (top + popoverRect.height > window.innerHeight - gap)
 				top = anchorY - popoverRect.height - gap;
-
+			
 			left = Math.max(gap, Math.min(left, window.innerWidth - popoverRect.width - gap));
 			top = Math.max(gap, Math.min(top, window.innerHeight - popoverRect.height - gap));
 			popover.style.left = `${left}px`;
 			popover.style.top = `${top}px`;
 		}
-
+		
 		button.setAttribute("aria-expanded", "true");
 	}
 }
@@ -391,11 +393,11 @@ function showHint(event, button, popover) {
 function hideHint(button, popover) {
 	if (!popover || !button)
 		return;
-
+	
 	if (typeof popover.hidePopover === "function") {
 		if (popover.matches(":popover-open"))
 			popover.hidePopover();
-
+		
 		button.setAttribute("aria-expanded", "false");
 	}
 }
@@ -433,8 +435,7 @@ async function initialize() {
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
-	if (elements.titleControlCharacterSelect)
-		elements.titleControlCharacterSelect.value = state.titleControlCharacterMode;
+	setDirtyState(false);
 	updateSortModeUi();
 	updateReverseModeUi();
 	applyDisplayMode(displayMode);
@@ -496,7 +497,7 @@ async function executeUrlCollection() {
 		
 		if (elements.urlList)
 			elements.urlList.value = response?.text ?? "";
-		state.dirty = false;
+		setDirtyState(false);
 		
 		if (response?.ok) {
 			showStatus({
@@ -527,7 +528,7 @@ async function executeUrlCollection() {
  */
 async function getStoredData() {
 	const stored = await chrome.storage.local.get(null);
-
+	
 	return {
 		displayMode: stored.displayMode ?? "compact",
 		format: stored.format ?? "url",
@@ -571,7 +572,7 @@ function loadStateFromAction(actionData) {
 		? actionData.collectedTabs
 		: (Array.isArray(actionData.filteredTabs) ? actionData.filteredTabs : []);
 	state.blankCount = actionData.blankCount ?? 0;
-	state.dirty = false;
+	setDirtyState(false);
 	updateSortModeUi();
 	updateReverseModeUi();
 	
@@ -661,11 +662,11 @@ function renderProcessedTabs(tabs) {
 	let processedTabs = sortTabs(tabs, state.sortMode, state.format);
 	if (state.reverseMode)
 		processedTabs = [...processedTabs].reverse();
-
+	
 	if (elements.urlList)
 		elements.urlList.value = formatUrlList(processedTabs, state.format, state.titleControlCharacterMode);
-
-	state.dirty = false;
+	
+	setDirtyState(false);
 }
 
 /**
@@ -689,7 +690,8 @@ function applyDisplayMode(displayMode) {
 	const compact = displayMode === "compact";
 	
 	document.body.classList.toggle("compact", compact);
-
+	setDirtyState(state.dirty);
+	
 	if (elements.urlList) {
 		if (compact) {
 			const heightLines = Math.min(20, Math.max(1, Number(state.compactTextareaHeightLines) || 3.0));
@@ -766,17 +768,10 @@ async function onCopyButtonClicked() {
 async function onTabScopeSelectChanged(event) {
 	if (event.target.name !== "tabScope")
 		return;
-
-	const previousTabScope = state.tabScope;
-	state.tabScope = event.target.value;
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.tabScope = previousTabScope;
-		const previousRadio = document.querySelector(`input[name="tabScope"][value="${previousTabScope}"]`);
-		if (previousRadio)
-			previousRadio.checked = true;
+	if (state.dirty)
 		return;
-	}
+	
+	state.tabScope = event.target.value;
 	
 	// 最新の動作条件をストレージに記録する
 	// このロジックはサービスワーカー側にも存在するが、
@@ -801,15 +796,10 @@ async function onFilterSelectChanged(event) {
 	
 	if (!FILTER_CHECKBOX_NAMES.includes(name))
 		return;
-
-	const previousValue = state[name];
-	state[name] = checked;
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state[name] = previousValue;
-		event.target.checked = previousValue;
+	if (state.dirty)
 		return;
-	}
+	
+	state[name] = checked;
 	
 	await chrome.storage.local.set({
 		[name]: state[name],
@@ -827,43 +817,25 @@ async function onFilterSelectChanged(event) {
 async function onDecodeSelectChanged(event) {
 	if (event.target.name !== "decodeUrls")
 		return;
-
-	const previousValue = state.decodeUrls;
-	state.decodeUrls = event.target.checked;
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.decodeUrls = previousValue;
-		event.target.checked = previousValue;
+	if (state.dirty)
 		return;
-	}
-
+	
+	state.decodeUrls = event.target.checked;
+	
 	await chrome.storage.local.set({
 		decodeUrls: state.decodeUrls,
 	});
-
+	
 	reapplyFilterTabs(buildFormattedMessage);
 }
 
-/**
- * タイトル内のタブ文字・改行の出力方法を変更する。
- *
- * @param {Event} event changeイベント。
- * @returns {Promise<void>} 更新完了時に解決する Promise。
- */
 async function onTitleControlCharacterModeChanged(event) {
-	const previousMode = state.titleControlCharacterMode;
-	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(event.target.value);
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.titleControlCharacterMode = previousMode;
-		event.target.value = previousMode;
+	if (state.dirty)
 		return;
-	}
-
+	state.titleControlCharacterMode = normalizeTitleControlCharacterMode(event.target.value);
 	await chrome.storage.local.set({
 		titleControlCharacterMode: state.titleControlCharacterMode,
 	});
-
 	reapplyFilterTabs(buildFormattedMessage);
 }
 
@@ -876,22 +848,17 @@ async function onTitleControlCharacterModeChanged(event) {
 async function onSortSelectChanged(event) {
 	if (event.target.name !== "sortMode")
 		return;
-
-	const previousMode = state.sortMode;
+	if (state.dirty)
+		return;
+	
 	state.sortMode = normalizeSortMode(event.target.value);
 	updateSortModeUi();
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.sortMode = previousMode;
-		updateSortModeUi();
-		return;
-	}
-
+	
 	await chrome.storage.local.set({
 		sortMode: state.sortMode,
 	});
 	reapplyFilterTabs(buildFormattedMessage);
-
+	
 	if (elements.sortModeMenu?.matches(":popover-open"))
 		elements.sortModeMenu.hidePopover();
 }
@@ -904,7 +871,7 @@ async function onSortSelectChanged(event) {
 function onSortModeMenuToggled(event) {
 	const opened = event.newState === "open";
 	elements.sortMenuButton?.setAttribute("aria-expanded", String(opened));
-
+	
 	if (opened)
 		positionSortModeMenu();
 }
@@ -915,23 +882,23 @@ function onSortModeMenuToggled(event) {
 function positionSortModeMenu() {
 	if (!elements.sortModeMenu || !elements.sortMenuButton)
 		return;
-
+	
 	const gap = 6;
 	const buttonRect = elements.sortMenuButton.getBoundingClientRect();
 	elements.sortModeMenu.style.left = `${buttonRect.right}px`;
 	elements.sortModeMenu.style.top = `${buttonRect.bottom + gap}px`;
-
+	
 	const menuRect = elements.sortModeMenu.getBoundingClientRect();
 	let left = buttonRect.right - menuRect.width;
 	let top = buttonRect.bottom + gap;
-
+	
 	if (left < gap)
 		left = gap;
 	if (left + menuRect.width > window.innerWidth - gap)
 		left = window.innerWidth - menuRect.width - gap;
 	if (top + menuRect.height > window.innerHeight - gap)
 		top = Math.max(gap, buttonRect.top - menuRect.height - gap);
-
+	
 	elements.sortModeMenu.style.left = `${left}px`;
 	elements.sortModeMenu.style.top = `${top}px`;
 }
@@ -943,25 +910,20 @@ function updateSortModeUi() {
 	const natural = state.sortMode === "natural";
 	const none = state.sortMode === "none";
 	const modeLabel = none ? "None" : natural ? "Natural" : "Alphabetic";
-
+	
 	if (elements.sortModeIcon)
 		elements.sortModeIcon.src = none
 			? "../../assets/ui-icons/sort_disabled_48.png"
 			: natural
 				? "../../assets/ui-icons/numeric_sort_48.png"
 				: "../../assets/ui-icons/alphabetic_sort_48.png";
-
+	
 	for (const radio of document.querySelectorAll('input[name="sortMode"]')) {
 		const checked = radio.value === state.sortMode;
 		radio.checked = checked;
 		radio.parentElement?.setAttribute("aria-checked", String(checked));
 	}
-
-	if (elements.sortButton) {
-		elements.sortButton.title = `Choose ${modeLabel.toLowerCase()} sort`;
-		elements.sortButton.setAttribute("aria-label", elements.sortButton.title);
-	}
-
+	
 	if (elements.sortMenuButton) {
 		elements.sortMenuButton.title = "Choose sort mode";
 		elements.sortMenuButton.setAttribute("aria-label", `Choose sort mode (${modeLabel})`);
@@ -978,7 +940,7 @@ function onSortMenuButtonClicked() {
 	});
 }
 
-/** 
+/**
  * 出力フォーマットの選択が変わったときに state と UI を更新する。
  *
  * @param {Event} event changeイベント。
@@ -987,17 +949,10 @@ function onSortMenuButtonClicked() {
 async function onFormatSelectChanged(event) {
 	if (event.target.name !== "format")
 		return;
-
-	const previousFormat = state.format;
-	state.format = event.target.value;
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.format = previousFormat;
-		const previousRadio = document.querySelector(`input[name="format"][value="${previousFormat}"]`);
-		if (previousRadio)
-			previousRadio.checked = true;
+	if (state.dirty)
 		return;
-	}
+	
+	state.format = event.target.value;
 	
 	// 動作条件履歴を記録する
 	await chrome.storage.local.set({
@@ -1043,28 +998,14 @@ async function onSettingsButtonClicked() {
 }
 
 /**
- * ソートモード選択ポップオーバーを開く。
- */
-function onSortButtonClicked() {
-	requestAnimationFrame(() => {
-		if (elements.sortModeMenu?.matches(":popover-open"))
-			positionSortModeMenu();
-	});
-}
-
-/**
  * 順序反転モードを切り替える。
  */
 async function onReverseButtonClicked() {
-	const previousMode = state.reverseMode;
-	state.reverseMode = !state.reverseMode;
-
-	if (state.dirty && !confirmDiscardEdits()) {
-		state.reverseMode = previousMode;
-		updateReverseModeUi();
+	if (state.dirty)
 		return;
-	}
-
+	
+	state.reverseMode = !state.reverseMode;
+	
 	await chrome.storage.local.set({
 		reverseMode: state.reverseMode,
 	});
@@ -1078,9 +1019,14 @@ async function onReverseButtonClicked() {
 function updateReverseModeUi() {
 	if (!elements.reverseButton)
 		return;
-
+	
 	elements.reverseButton.setAttribute("aria-pressed", String(state.reverseMode));
 	elements.reverseButton.classList.toggle("active", state.reverseMode);
+	const title = state.reverseMode
+		? "Restore normal order"
+		: "Reverse the current URL order";
+	elements.reverseButton.title = title;
+	elements.reverseButton.setAttribute("aria-label", title);
 	if (elements.reverseModeIcon) {
 		elements.reverseModeIcon.src = state.reverseMode
 			? "../../assets/ui-icons/mobiledata_arrows_48dp_000000_FILL0_wght400_GRAD200_opsz48.png"
@@ -1092,16 +1038,51 @@ function updateReverseModeUi() {
  * textareaの表示テキストが編集されたことを記録する。
  */
 function onUrlListChanged() {
-	state.dirty = true;
+	setDirtyState(true);
 }
 
 /**
- * ダーティな表示テキストの破棄を確認する。
+ * ダーティ状態と設定UIのロック状態を同期する。
  *
- * @returns {boolean} 編集破棄を承認した場合は true。
+ * @param {boolean} dirty 編集済みテキストかどうか。
  */
-function confirmDiscardEdits() {
-	return window.confirm("Discard your edits and reapply the selected settings?");
+function setDirtyState(dirty) {
+	state.dirty = dirty;
+	
+	if (elements.compactDirtyEditNotice)
+		elements.compactDirtyEditNotice.hidden = !(dirty && state.displayMode === "compact");
+	if (elements.detailDirtyEditNotice)
+		elements.detailDirtyEditNotice.hidden = !(dirty && state.displayMode === "detail");
+	
+	if (elements.tabScopeSelect)
+		elements.tabScopeSelect.disabled = dirty;
+	if (elements.filterSelect)
+		elements.filterSelect.disabled = dirty;
+	if (elements.formatSelect)
+		elements.formatSelect.disabled = dirty;
+	if (elements.decodeSelect)
+		elements.decodeSelect.disabled = dirty;
+	if (elements.titleControlCharacterSelect)
+		elements.titleControlCharacterSelect.disabled = dirty;
+	if (elements.sortMenuButton)
+		elements.sortMenuButton.disabled = dirty;
+	if (elements.reverseButton)
+		elements.reverseButton.disabled = dirty;
+	if (elements.refreshButton)
+		elements.refreshButton.disabled = dirty;
+	
+	for (const radio of document.querySelectorAll('input[name="sortMode"]'))
+		radio.disabled = dirty;
+	
+	if (dirty && elements.sortModeMenu?.matches(":popover-open"))
+		elements.sortModeMenu.hidePopover();
+}
+
+/**
+ * ダーティな表示テキストを破棄し、現在の設定を再適用する。
+ */
+function onResetEditedTextButtonClicked() {
+	reapplyFilterTabs(buildFormattedMessage);
 }
 
 /**

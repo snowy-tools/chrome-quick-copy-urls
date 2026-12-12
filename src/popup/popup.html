@@ -19,27 +19,34 @@
 		</header>
 
 		<textarea id="urlList" spellcheck="false" aria-label="Collected URLs"></textarea>
+		<div id="compactDirtyEditNotice" class="dirty-edit-notice compact-dirty-edit-notice" hidden>
+			<p>Text edited by user.</p>
+			<button class="reset-edited-text-button" type="button" title="Reset edits" aria-label="Reset edits">
+				<img src="../../assets/ui-icons/undo_48dp_000000_FILL0_wght400_GRAD200_opsz48.png" alt="">
+			</button>
+		</div>
 
 		<section id="detailControls">
 			<div class="actions-row">
 				<div class="actions actions-left">
-					<div class="sort-control">
-						<button id="sortButton" class="sort-primary" type="button" popovertarget="sortModeMenu" title="Choose alphabetic sort" aria-label="Choose alphabetic sort" aria-expanded="false">
-							<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/sort_disabled_48.png" alt="">
-						</button>
-						<button id="sortMenuButton" class="sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false">
-							<span aria-hidden="true">&#9660;</span>
-						</button>
-					</div>
-					<button id="reverseButton" type="button" title="Reverse order" aria-label="Reverse order" aria-pressed="false">
+					<button id="sortMenuButton" class="action-button sort-menu-button" type="button" popovertarget="sortModeMenu" title="Choose sort mode" aria-label="Choose sort mode" aria-expanded="false">
+						<img id="sortModeIcon" class="action-icon sort-mode-icon" src="../../assets/ui-icons/sort_disabled_48.png" alt="">
+					</button>
+					<button id="reverseButton" class="action-button" type="button" title="Reverse order" aria-label="Reverse order" aria-pressed="false">
 						<img id="reverseModeIcon" class="action-icon" src="../../assets/ui-icons/mobiledata_off_48dp_000000_FILL0_wght400_GRAD200_opsz48.png" alt="">
 					</button>
 				</div>
+				<div id="detailDirtyEditNotice" class="dirty-edit-notice detail-dirty-edit-notice" hidden>
+					<p>Text edited by user.</p>
+					<button class="reset-edited-text-button" type="button" title="Reset edits" aria-label="Reset edits">
+						<img src="../../assets/ui-icons/undo_48dp_000000_FILL0_wght400_GRAD200_opsz48.png" alt="">
+					</button>
+				</div>
 				<div class="actions actions-right">
-					<button id="refreshButton" type="button" title="Refresh URLs" aria-label="Refresh URLs">
+					<button id="refreshButton" class="action-button" type="button" title="Refresh URLs" aria-label="Refresh URLs">
 						<img class="action-icon" src="../../assets/ui-icons/refresh_48dp_000000_FILL1_wght500_GRAD200_opsz48.png" alt="">
 					</button>
-					<button id="copyButton" class="primary" type="button" title="Copy URLs to clipboard">Copy</button>
+					<button id="copyButton" class="primary" type="button" title="Copy text to clipboard">Copy</button>
 				</div>
 			</div>
 
