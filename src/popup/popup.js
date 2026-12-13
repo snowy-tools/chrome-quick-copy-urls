@@ -162,7 +162,7 @@ function bindDomElements() {
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
 		elements.sortModeMenu.addEventListener("focusout", onSortModeMenuFocusOut);
 		elements.sortModeMenu.addEventListener("keydown", onSortModeMenuKeyDown);
-		for (const option of elements.sortModeMenu.querySelectorAll(".sort-mode-option")) {
+		for (const option of elements.sortModeMenu.querySelectorAll("[data-sort-mode]")) {
 			option.addEventListener("click", onSortModeOptionClicked);
 		}
 	}

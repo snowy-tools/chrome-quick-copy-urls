@@ -251,8 +251,7 @@ textarea {
 	padding: 0 6px;
 }
 
-.action-button,
-.sort-menu-button {
+.action-button {
 	width: var(--action-control-size);
 	min-width: var(--action-control-size);
 	height: var(--action-control-size);
@@ -339,17 +338,33 @@ body.compact textarea {
 	justify-content: flex-end;
 }
 
-.sort-menu-button {
-	font-size: 12px;
+.popover-combobox-trigger {
+	width: calc(var(--action-control-size) + 16px);
+	min-width: calc(var(--action-control-size) + 16px);
+	padding: 2px 5px;
+	gap: 6px;
 }
 
-.sort-mode-icon {
+.popover-combobox-trigger::after {
+	width: 0;
+	height: 0;
+	border-top: 5px solid currentColor;
+	border-right: 4px solid transparent;
+	border-left: 4px solid transparent;
+	content: "";
+	flex: 0 0 auto;
+	opacity: 0.6;
+	transform: translateY(2px);
+}
+
+.popover-combobox-value-icon {
 	width: 24px;
 	height: 24px;
 	object-fit: contain;
+	flex: 0 0 24px;
 }
 
-.sort-mode-menu {
+.popover-combobox-list {
 	position: fixed;
 	inset: auto;
 	width: 160px;
@@ -363,14 +378,14 @@ body.compact textarea {
 	box-shadow: 0 4px 16px rgba(60, 64, 67, 0.24);
 }
 
-.sort-mode-menu-title {
+.popover-combobox-label {
 	padding: 4px 8px 6px;
 	color: #5f6368;
 	font-size: 11px;
 	font-weight: 600;
 }
 
-.sort-mode-option {
+.popover-combobox-option {
 	box-sizing: border-box;
 	width: 100%;
 	min-height: 32px;
@@ -386,16 +401,16 @@ body.compact textarea {
 	gap: 8px;
 }
 
-.sort-mode-option-icon {
+.popover-combobox-option-icon {
 	width: 20px;
 	height: 20px;
 	object-fit: contain;
 	flex-shrink: 0;
 }
 
-.sort-mode-option:hover,
-.sort-mode-option:focus-visible,
-.sort-mode-option[aria-selected="true"] {
+.popover-combobox-option:hover,
+.popover-combobox-option:focus-visible,
+.popover-combobox-option[aria-selected="true"] {
 	background: #e8f0fe;
 }
 
@@ -545,27 +560,27 @@ body.compact #detailControls {
 		color: #e8eaed;
 	}
 
-	.sort-mode-menu {
+	.popover-combobox-list {
 		border-color: #5f6368;
 		background: #292a2d;
 		color: #e8eaed;
 	}
 
-	.sort-mode-menu-title {
+	.popover-combobox-label {
 		color: #9aa0a6;
 	}
 
-	.sort-mode-icon {
+	.popover-combobox-value-icon {
 		filter: invert(1);
 	}
 
-	.sort-mode-option-icon {
+	.popover-combobox-option-icon {
 		filter: invert(1);
 	}
 
-	.sort-mode-option:hover,
-	.sort-mode-option:focus-visible,
-	.sort-mode-option[aria-selected="true"] {
+	.popover-combobox-option:hover,
+	.popover-combobox-option:focus-visible,
+	.popover-combobox-option[aria-selected="true"] {
 		background: #3c4043;
 	}
 
