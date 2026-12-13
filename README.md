@@ -46,7 +46,7 @@ Each tab collection scope has its own keyboard shortcut. Clicking the action but
 - Choose which tabs to collect and the output format interactively.
 - **Refresh / Copy**: re-collect URLs and copy it manually after changing settings.
 - **Sort / Reverse order**: rearrange the collected URL list using no sorting, alphabetic sorting, or natural sorting; sorting uses URL values after optional decoding.
-- **Edit collected text**: remove unnecessary entries or make corrections in the text area before copying. Text consistency checks are not performed. Editing locks collection and formatting controls until **Reset edits** restores the formatted text or a new collection starts.
+- **Edit collected text**: edit collected text in the popup, to remove unwanted entries or correct information. While editing, collection settings are locked until reset edits or start a new collection.
 - **Decode URLs (optional)**: convert percent-encoded characters in URLs for copy. Use the hint button for details.
 - An animated text highlight makes each action's result easy to notice.
 - Collapse the popup's detail options for a simpler, less cluttered view.
