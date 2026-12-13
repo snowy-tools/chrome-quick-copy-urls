@@ -38,6 +38,6 @@ Required permissions: tabs, storage, clipboardWrite, and offscreen.
 💬 Support and feedback
 
 ● Source code and feedback:
-https://github.com/snowy-tools/chrome-quick-url-copy
+https://github.com/snowy-tools/chrome-quick-copy-urls
 ● Support this project on Ko-fi:
 https://ko-fi.com/snowflake36u
