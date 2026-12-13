@@ -168,6 +168,25 @@ export function countFormattedRecords(text, format) {
 }
 
 /**
+ * 編集済みテキストの行数を数える。
+ * 末尾の改行は空の行を追加しないため無視し、内部の空行は行として数える。
+ *
+ * @param {string} text テキスト。
+ * @returns {number} 行数。
+ */
+export function countTextLines(text) {
+	const value = String(text ?? "");
+	if (!value)
+		return 0;
+	
+	const content = value.replace(/(?:\r\n|\r|\n)+$/, "");
+	if (!content)
+		return 0;
+	
+	return content.split(/\r\n|\r|\n/).length;
+}
+
+/**
  * クォートされたセル内の改行を無視して区切り形式のレコード件数を数える。
  *
  * @param {string} text CSVまたはTSVテキスト。

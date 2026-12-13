@@ -4,13 +4,14 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { countFormattedRecords, formatUrlList } from "../shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
 	buildFilteredMessage,
 	buildFormattedMessage,
 	buildCopiedMessage,
+	buildCopiedLinesMessage,
 	buildCollectedSummaryText,
 } from "../shared/messages.js";
 
@@ -653,7 +654,9 @@ async function onCopyButtonClicked() {
 		return;
 	
 	const text = elements.urlList.value;
-	const itemCount = countFormattedRecords(text, state.format);
+	const itemCount = state.dirty
+		? countTextLines(text)
+		: countFormattedRecords(text, state.format);
 	
 	if (!text) {
 		showStatus({
@@ -667,7 +670,9 @@ async function onCopyButtonClicked() {
 		await navigator.clipboard.writeText(text);
 		showStatus({
 			ok: true,
-			message: buildCopiedMessage(itemCount),
+			message: state.dirty
+				? buildCopiedLinesMessage(itemCount)
+				: buildCopiedMessage(itemCount),
 		});
 	} catch (error) {
 		showStatus({

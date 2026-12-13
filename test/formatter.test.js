@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countFormattedRecords, formatUrlList } from "../src/shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
-import { buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
+import { buildCopiedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
 test("CSV and TSV escape delimiters and quotes", () => {
 	const tabs = [
@@ -133,4 +133,12 @@ test("formatted record counting handles structured multiline output", () => {
 	assert.equal(countFormattedRecords("| title | url |\n| --- | --- |\n| Alpha | https://example.com |\n", "markdown-table"), 1);
 	assert.equal(countFormattedRecords('<a href="https://example.com">Alpha</a>\n<a href="https://example.org">Beta</a>\n', "html-link"), 2);
 	assert.equal(countFormattedRecords("https://example.com\n\nhttps://example.org\n", "url"), 2);
+});
+
+test("edited text uses line count in copy status", () => {
+	assert.equal(countTextLines(""), 0);
+	assert.equal(countTextLines("Alpha\n"), 1);
+	assert.equal(countTextLines("Alpha\n\nBeta\n"), 3);
+	assert.equal(buildCopiedLinesMessage(1), "Copied 1 line.");
+	assert.equal(buildCopiedLinesMessage(3), "Copied 3 lines.");
 });

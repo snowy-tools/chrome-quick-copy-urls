@@ -65,6 +65,17 @@ export function buildCopiedMessage(count, { blankCount = 0, filterBlankUrls = tr
 }
 
 /**
+ * 編集済みテキストをコピーしたときの表示用メッセージを生成する。
+ *
+ * @param {number} count テキストの行数。
+ * @returns {string} 例: "Copied 1 line.", "Copied 3 lines."。
+ */
+export function buildCopiedLinesMessage(count) {
+	const noun = `line${count === 1 ? "" : "s"}`;
+	return `Copied ${count} ${noun}.`;
+}
+
+/**
  * フィルタ再適用時の表示用メッセージを生成する。
  *
  * @param {number} count フィルタ後の件数。
