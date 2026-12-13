@@ -18,6 +18,12 @@ test("isSpecialUrl recognizes browser and non-web protocols", () => {
 		"javascript:void(0)",
 		"data:text/plain,hello",
 		"file:///tmp/example.txt",
+		"mailto:user@example.com",
+		"tel:+123456789",
+		"ftp://example.com/file.txt",
+		"ws://example.com/socket",
+		"wss://example.com/socket",
+		"blob:https://example.com/id",
 	]) {
 		assert.equal(isSpecialUrl(url), true, url);
 	}

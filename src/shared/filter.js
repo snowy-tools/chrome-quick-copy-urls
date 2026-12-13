@@ -86,7 +86,7 @@ function normalizeUrlForComparison(value) {
 	return `${scheme.toLowerCase()}${separator}${userInfo}${normalizedHostPort}${url.slice(match[0].length)}`;
 }
 
-const SPECIAL_URL_PATTERN = /^(about:|chrome:\/\/|chrome-extension:\/\/|devtools:\/\/|edge:\/\/|javascript:|data:|file:)/i;
+const SPECIAL_URL_PATTERN = /^(about:|chrome:\/\/|chrome-extension:\/\/|devtools:\/\/|edge:\/\/|javascript:|data:|file:|mailto:|tel:|ftp:|ws:|wss:|blob:)/i;
 
 /**
  * 特殊URLや無効なURLを除外する。
