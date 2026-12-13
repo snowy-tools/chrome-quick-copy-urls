@@ -65,7 +65,7 @@ const FORMATTERS = {
 		prefix: "| title | url |\n| --- | --- |\n",
 		formatItem: ({ title, url }) => `| ${title} | ${url} |\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeMarkdownTitle, url: encodeMarkdownUrl },
+		escapers: { title: escapeMarkdownTableCell, url: encodeMarkdownUrl },
 	},
 	"html-link": {
 		formatItem: ({ title, url }) => `<a href="${url}">${title}</a>\n`,
@@ -154,7 +154,14 @@ function escapeHtml(value) {
  * @returns {string} エンコード後のURL文字列。
  */
 function encodeMarkdownUrl(url) {
-	return String(url ?? "").replace(/\s+/g, "%20");
+	return String(url ?? "")
+		.replace(/\s+/g, "%20")
+		.replace(/\\/g, "%5C")
+		.replace(/\(/g, "%28")
+		.replace(/\)/g, "%29")
+		.replace(/</g, "%3C")
+		.replace(/>/g, "%3E")
+		.replace(/\|/g, "%7C");
 }
 
 /**
@@ -164,5 +171,19 @@ function encodeMarkdownUrl(url) {
  * @returns {string} エスケープ後のタイトル文字列。
  */
 function escapeMarkdownTitle(title) {
-	return String(title ?? "").replace(/[\[\]\\]/g, " ");
+	return String(title ?? "")
+		.replace(/\\/g, "\\\\")
+		.replace(/([`*_[\]{}()#+\-.!])/g, "\\$1");
+}
+
+/**
+ * Markdownテーブルのセル文字列をエスケープする。
+ *
+ * @param {string} value セル文字列。
+ * @returns {string} エスケープ済みセル文字列。
+ */
+function escapeMarkdownTableCell(value) {
+	return escapeMarkdownTitle(value)
+		.replace(/\|/g, "\\|")
+		.replace(/\r\n|\r|\n/g, "<br>");
 }

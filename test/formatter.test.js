@@ -36,6 +36,31 @@ test("Markdown and HTML formats provide fallback titles", () => {
 	assert.equal(formatUrlList(tabs, "html-link"), '<a href="https://example.com">Untitled</a>\n');
 });
 
+test("Markdown formats escape title and URL special characters", () => {
+	const tabs = [{
+		title: String.raw`Alpha [Beta] \ Gamma`,
+		url: "https://example.com/a (b)\\c|d",
+	}];
+
+	assert.equal(
+		formatUrlList(tabs, "markdown-link"),
+		"[Alpha \\[Beta\\] \\\\ Gamma](https://example.com/a%20%28b%29%5Cc%7Cd)\n",
+	);
+	assert.equal(
+		formatUrlList(tabs, "markdown-table"),
+		"| title | url |\n| --- | --- |\n| Alpha \\[Beta\\] \\\\ Gamma | https://example.com/a%20%28b%29%5Cc%7Cd |\n",
+	);
+});
+
+test("Markdown table escapes cell delimiters and line breaks", () => {
+	const tabs = [{ title: "Alpha|Beta\r\nGamma", url: "https://example.com/row" }];
+
+	assert.equal(
+		formatUrlList(tabs, "markdown-table"),
+		"| title | url |\n| --- | --- |\n| Alpha\\|Beta<br>Gamma | https://example.com/row |\n",
+	);
+});
+
 test("unsupported format falls back to one URL per line", () => {
 	assert.equal(
 		formatUrlList([{ title: "Example", url: "https://example.com" }], "unknown"),
