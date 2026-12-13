@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 	compactTextareaHeightInput?.addEventListener("change", async (event) => {
 		const target = event.target;
-		const parsedValue = Number.parseFloat(target.value);
+		const parsedValue = target.valueAsNumber;
 		const heightLines = Number.isFinite(parsedValue)
 			? Math.min(20, Math.max(1, parsedValue))
 			: 3.0;
