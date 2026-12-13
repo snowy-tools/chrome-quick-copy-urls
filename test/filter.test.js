@@ -57,6 +57,23 @@ test("duplicate detection ignores scheme and host case only", () => {
 	assert.deepEqual(filtered.map(tab => tab.title), ["First", "Second", "Path case"]);
 });
 
+test("duplicate detection uses decoded URL values when decoding is enabled", () => {
+	const tabs = [
+		{ title: "Encoded", url: "https://example.com/a%20b" },
+		{ title: "Literal", url: "https://example.com/a b" },
+	];
+
+	const filtered = normalizeAndFilterTabs(tabs, {
+		filterBlankUrls: false,
+		filterSpecialUrls: false,
+		filterDuplicateUrls: true,
+		decodeUrls: true,
+	});
+
+	assert.deepEqual(filtered.map(tab => tab.title), ["Encoded"]);
+	assert.equal(filtered[0].url, "https://example.com/a b");
+});
+
 test("normalizeUrl and safeDecodeUrl handle invalid values safely", () => {
 	assert.equal(normalizeUrl("  https://example.com  "), "https://example.com/");
 	assert.equal(normalizeUrl("not a url"), null);

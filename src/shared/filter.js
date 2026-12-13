@@ -41,7 +41,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		
 		// 重複URLの判定（空文字列でない場合のみ重複判定を実施）
 		if (filterDuplicateUrls && normalizedUrl.length > 0) {
-			const key = normalizeUrlForComparison(trimmedUrl);
+			const key = normalizeUrlForComparison(normalizedUrl);
 			
 			if (seenUrls.has(key))
 				return result;
