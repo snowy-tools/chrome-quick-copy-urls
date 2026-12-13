@@ -4,7 +4,7 @@
  * 複数のウィンドウやタブで並行して動作できるよう、操作履歴は操作対象のタブIDごとに管理する。
  */
 
-import { formatUrlList } from "../shared/formatter.js";
+import { countFormattedRecords, formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
@@ -339,7 +339,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			
 			isSuccess = copyResult.ok;
 			message = isSuccess
-				? buildCopiedMessage(data.filteredTabs.length, { blankCount: data.blankCount, filterBlankUrls })
+				? buildCopiedMessage(countFormattedRecords(text, format), { blankCount: data.blankCount, filterBlankUrls })
 				: (copyResult.error || "Copy failed.");
 			
 			actionState.ok = isSuccess;

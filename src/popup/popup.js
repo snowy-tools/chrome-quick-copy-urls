@@ -4,7 +4,7 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { formatUrlList } from "../shared/formatter.js";
+import { countFormattedRecords, formatUrlList } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
@@ -653,10 +653,7 @@ async function onCopyButtonClicked() {
 		return;
 	
 	const text = elements.urlList.value;
-	const itemCount = text
-		.split(/\r?\n|\n?\r/)               // 行ごとに分割
-		.filter(line => line.trim() !== "") // 空白を除去して空でない行だけ残す
-		.length;
+	const itemCount = countFormattedRecords(text, state.format);
 	
 	if (!text) {
 		showStatus({

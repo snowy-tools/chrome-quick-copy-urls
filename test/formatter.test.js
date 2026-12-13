@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { formatUrlList } from "../src/shared/formatter.js";
+import { countFormattedRecords, formatUrlList } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
 import { buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
@@ -113,4 +113,24 @@ test("sort modes include none without changing tab record order", () => {
 test("status messages distinguish filtering from formatting", () => {
 	assert.equal(buildFilteredMessage(3), "Filtered 3 URLs.");
 	assert.equal(buildFormattedMessage(3), "Formatted for 3 URLs.");
+});
+
+test("formatted record counting handles structured multiline output", () => {
+	assert.equal(countFormattedRecords("[]\n", "json"), 0);
+	assert.equal(
+		countFormattedRecords('[\n\t{"title":"Line\\nbreak","url":"https://example.com"}\n]\n', "json"),
+		1,
+	);
+	assert.equal(
+		countFormattedRecords('"Alpha\nBeta",https://example.com\nGamma,https://example.org\n', "csv"),
+		2,
+	);
+	assert.equal(
+		countFormattedRecords('"Alpha\tBeta"\thttps://example.com\nGamma\thttps://example.org\n', "tsv"),
+		2,
+	);
+	assert.equal(countFormattedRecords("[First](https://example.com)\n[Second](https://example.org)\n", "markdown-link"), 2);
+	assert.equal(countFormattedRecords("| title | url |\n| --- | --- |\n| Alpha | https://example.com |\n", "markdown-table"), 1);
+	assert.equal(countFormattedRecords('<a href="https://example.com">Alpha</a>\n<a href="https://example.org">Beta</a>\n', "html-link"), 2);
+	assert.equal(countFormattedRecords("https://example.com\n\nhttps://example.org\n", "url"), 2);
 });

@@ -117,6 +117,97 @@ export function formatUrlList(tabs, format) {
 	return `${prefix}${items.join(separator)}${suffix}`;
 }
 
+/**
+ * フォーマット済みテキストに含まれるレコード件数を数える。
+ *
+ * @param {string} text フォーマット済みテキスト。
+ * @param {string} format 出力形式。
+ * @returns {number} レコード件数。
+ */
+export function countFormattedRecords(text, format) {
+	const value = String(text ?? "");
+	if (!value.trim())
+		return 0;
+
+	if (format === "json") {
+		try {
+			const parsed = JSON.parse(value);
+			return Array.isArray(parsed) ? parsed.length : 0;
+		} catch (error) {
+			return 0;
+		}
+	}
+
+	if (format === "csv")
+		return countDelimitedRecords(value, ",");
+
+	if (format === "tsv")
+		return countDelimitedRecords(value, "\t");
+
+	if (format === "markdown-link")
+		return (value.match(/\]\([^)\r\n]*\)(?:\r?\n|$)/g) ?? []).length;
+
+	if (format === "markdown-list")
+		return (value.match(/^- \[.+?\]\(.+?\)$/gm) ?? []).length;
+
+	if (format === "markdown-table") {
+		const lines = value.split(/\r\n|\r|\n/);
+		return lines.filter((line, index) => index >= 2 && line.startsWith("| ") && line.endsWith(" |")).length;
+	}
+
+	if (format === "html-link")
+		return (value.match(/<a\s[^>]*href=/gi) ?? []).length;
+
+	if (format === "html-list")
+		return (value.match(/<li\b/gi) ?? []).length;
+
+	return value
+		.split(/\r\n|\r|\n/)
+		.filter(line => line.trim() !== "")
+		.length;
+}
+
+/**
+ * クォートされたセル内の改行を無視して区切り形式のレコード件数を数える。
+ *
+ * @param {string} text CSVまたはTSVテキスト。
+ * @param {string} delimiter レコード内の区切り文字。
+ * @returns {number} レコード件数。
+ */
+function countDelimitedRecords(text, delimiter) {
+	let count = 0;
+	let inQuotes = false;
+	let recordHasContent = false;
+
+	for (let index = 0; index < text.length; index++) {
+		const character = text[index];
+
+		if (character === '"') {
+			if (inQuotes && text[index + 1] === '"') {
+				recordHasContent = true;
+				index++;
+			} else {
+				inQuotes = !inQuotes;
+				recordHasContent = true;
+			}
+		} else if (!inQuotes && (character === "\r" || character === "\n")) {
+			if (recordHasContent)
+				count++;
+
+			recordHasContent = false;
+			if (character === "\r" && text[index + 1] === "\n")
+				index++;
+		} else if (!inQuotes && character !== delimiter) {
+			recordHasContent = true;
+		}
+	}
+
+	if (recordHasContent)
+		count++;
+
+	return count;
+}
+
 
 /**
  * 区切り文字形式のセル値をエスケープする。
