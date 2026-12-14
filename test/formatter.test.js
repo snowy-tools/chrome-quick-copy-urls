@@ -139,6 +139,7 @@ test("edited text uses line count in copy status", () => {
 	assert.equal(countTextLines(""), 0);
 	assert.equal(countTextLines("Alpha\n"), 1);
 	assert.equal(countTextLines("Alpha\n\nBeta\n"), 3);
+	assert.equal(buildCopiedLinesMessage(countTextLines("")), "Copied 0 lines.");
 	assert.equal(buildCopiedLinesMessage(1), "Copied 1 line.");
 	assert.equal(buildCopiedLinesMessage(3), "Copied 3 lines.");
 });

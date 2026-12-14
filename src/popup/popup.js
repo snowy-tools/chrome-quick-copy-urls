@@ -658,7 +658,7 @@ async function onCopyButtonClicked() {
 		? countTextLines(text)
 		: countFormattedRecords(text, state.format);
 	
-	if (!text) {
+	if (!text && !state.dirty) {
 		showStatus({
 			ok: false,
 			message: "No URLs to copy.",
