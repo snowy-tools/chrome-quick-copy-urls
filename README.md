@@ -1,6 +1,6 @@
 # Quick Copy URLs
 
-<a href="https://ko-fi.com/snowflake36u" target="_blank"><img src="docs/images/support_me_on_kofi_blue.png" height="44ex" alt="Buy Me a Coffee at ko-fi.com"></a>
+<a href="https://ko-fi.com/snowflake36u" target="_blank"><img src="docs/images/support_me_on_kofi_blue.png" height="44ex" alt="Support me on Ko-fi"></a>
 
 <picture>
   <img src="docs/images/screenshot_default.png" style="border: 1px solid #d0d7de; width: 440px; max-width: 100%;">
@@ -8,118 +8,223 @@
 
 ## About
 
-Chrome extension to copy tab URLs fast and effortlessly.
+Quick Copy URLs is a Chrome extension that collects URLs and titles from open tabs and copies it to the clipboard.
 
-Collect and copy URLs instantly from open tabs using a keyboard shortcut or the toolbar button. In the popup, adjust options, reorder the URLs, and copy them again for further fine-tuning.
-
-The quick access to key features and a clean UI makes collecting tab information quick and low-stress.
+Use a keyboard shortcut or the toolbar button to collect tab URLs and titles. You can also review, format, and edit the output in the popup before copying it.
 
 ## Features
 
-- **Instant copy with minimal steps:** Keyboard shortcuts for each tab collection scope, plus an action button that copies using the configured settings.
-- **Text editing before copying:** Remove unwanted entries or correct collected text directly in the popup before copying.
-- **Popup controls and feedback:** Change which tabs to collect and the output format, sort mode, order reversion, retrying collection, and copy it manually. An animated text highlight makes each action's result easy to notice.
-- **Collapsible popup:** Hide the detail options for a simpler, less cluttered view.
-- **Flexible tab collection scope:** Choose the current tab, selected tabs, a tab group, the current window, or all tabs.
-- **Multiple output formats:** URL list, TSV, CSV, JSON, Markdown, and HTML.
-- **Optional URL filters:** Exclude blank, duplicate, and special URLs.
-- **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
-- **Sorting:** Choose no sorting, alphabetic sorting, or natural sorting. Sorting uses the collected URL values after URL decoding is applied.
-- **CSV/TSV escaping:** Quote and escape title and URL cells when needed so spreadsheet software receives valid rows.
+- **Quick collection and copying:** Collect and copy tab information immediately with a keyboard shortcut or the toolbar button.
+- **Flexible collection scopes:** Choose which tabs to collect, such as the current tab, selected tabs, a tab group, or all open tabs.
+- **Live output preview:** Change the collection scope, output format, and other options in the popup. The displayed text updates immediately.
+- **Multiple output formats:** Create a plain URL list, TSV, CSV, JSON, Markdown links, or HTML links.
+- **Optional URL processing:** Filter duplicate, blank, or special URLs; decode percent-encoded characters; and sort or reverse the results.
+- **Editable output:** Correct details or remove entries directly in the popup before copying.
+- **Clear action feedback:** The popup displays a confirmation message with a brief highlight animation after an action.
+- **Compact view:** Collapse the popup's settings to reduce clutter, helping minimal operation.
 
 ## Usage
 
+### Quick copy
+
+Use a keyboard shortcut or the toolbar button to collect and copy tab records with your configured settings. Then the output result and further settings are shown on popup.
+
+- **Keyboard shortcut:** You can bind a shortcut to each tab collection scope on Chrome's extension shortcuts page.
+- **Toolbar button:** The button uses the scope chosen on the Settings page.
+
 ### Tab collection scopes
 
-| Tab collection scope | Collected tabs |
-| --- | --- |
-| Current tab | The current tab only |
-| Selected tabs | The tabs currently selected (highlighted) in the current window |
-| Current tab group | All tabs in the tab group of the current window |
-| Current window | All tabs in the current window |
-| All tabs | All tabs in all windows |
+Choose which tabs to collect:
 
-Each tab collection scope has its own keyboard shortcut. Clicking the action button copies tabs from the default scope configured in the settings.
+| Scope             | Tabs collected                                    |
+|-------------------|---------------------------------------------------|
+| Current tab       | The current tab only                              |
+| Selected tabs     | Tabs selected (highlighted) in the current window |
+| Current tab group | All tabs in the current tab group                 |
+| Current window    | All tabs in the current window                    |
+| All tabs          | All tabs in all windows                           |
 
 ### Popup
 
-- Choose which tabs to collect and the output format interactively.
-- **Refresh / Copy**: re-collect URLs and copy it manually after changing settings.
-- **Sort / Reverse order**: rearrange the collected URL list using no sorting, alphabetic sorting, or natural sorting; sorting uses URL values after optional decoding.
-- **Edit collected text**: edit collected text in the popup, to remove unwanted entries or correct information. While editing, collection settings are locked until reset edits or start a new collection.
-- **Decode URLs (optional)**: convert safe percent-encoded characters for copy. Use the hint button for details.
-- An animated text highlight makes each action's result easy to notice.
-- Collapse the popup's detail options for a simpler, less cluttered view.
+The popup lets you adjust collection and output settings and preview the result before copying it.
 
-### URL filters
+- **Collection scope and output format:** Choose the tabs to collect and the format to use. The output text updates immediately.
+- **Sort:** Choose `None`, `Alphabetic`, or `Natural` sorting.
+- **Reverse order:** Reverse the current tab-record order or sorted result.
+- **Decode URLs:** Convert supported percent-encoded sequences into readable characters.
+- **Text area:** View and edit the formatted output. You can remove entries or correct details before copying.
+- **Refresh:** Collect tab information again using the current settings.
+- **Copy:** Copy the text currently displayed in the text area to the clipboard.
 
-The popup lets you exclude:
+When you edit the text area manually, the setting controls are temporarily locked. This is because manual edits cannot be reliably converted back into the original URL and title records. To unlock the controls, reset your edits or run a new URL copy command. Either action discards the manual edits.
 
-- Blank URLs
-- Duplicate URLs
-- Special URLs such as `chrome://`, `devtools://`, `edge://`, `about:`, `data:`, `file:`, `javascript:`, `mailto:`, `tel:`, `ftp:`, `ws:`, `wss:`, and `blob:`
+Changing popup settings updates the displayed text but does not automatically copy it, unlike when running a new copy command. Click **Copy** when you are ready to write the result to the clipboard. This prevents repeated clipboard updates while you adjust settings.
 
-The hint button beside **Exclude special URLs** describes the excluded URL types.
+### Collection and processing flow
 
-### Settings
+When you run a new command with a keyboard shortcut or the toolbar button, the extension collects tab titles and URLs, processes the records, and copies the result. The popup's **Refresh** button collects the tabs again and updates the output.
 
-- The popup remembers the last-used settings automatically.
-- The action button uses selected tabs by default. Its tab collection scope can be changed to the current tab, current window, current tab group, all tabs, or the last-used scope.
-- The text area height in the compact popup can be set from 1 to 20 lines; the default is 3 lines.
+The processing steps are:
+
+1. **Collect:** Read the title and URL of each tab in the selected scope.
+2. **Trim:** Remove whitespace from the beginning and end of each URL.
+3. **Filter blank and special URLs:** Remove records that match the enabled filters.
+4. **Normalize and decode:** Standardize parseable URLs and, when enabled, decode supported percent-encoded sequences.
+5. **Remove duplicates:** Remove records with duplicate URLs when duplicate filtering is enabled.
+6. **Sort and reverse:** Apply the selected display order.
+7. **Format:** Convert the remaining records to the selected output format.
+8. **Copy:** Copy the result to the clipboard when the command performs an automatic copy. In the popup, use **Copy** to copy the displayed text, including any manual edits.
+
+The popup reuses the tab records collected in the most recent collection:
+
+- Changing the collection scope starts a new collection and repeats the full processing flow.
+- Changing another setting reprocesses the existing raw tab records without collecting the tabs again.
+- Clicking **Refresh** collects the tabs again and repeats the processing flow with the current settings.
+
+## URL processing options
+
+### Filters
+
+You can enable the following filters in the popup:
+
+- **Blank URLs:** Removes URLs that are empty after surrounding whitespace is trimmed.
+- **Special URLs:** Removes URLs that use selected schemes, including:
+  - `chrome://`, `chrome-extension://`, `devtools://`, `edge://`, `about:`, `data:`, `file:`, `javascript:`, `mailto:`, `tel:`, `ftp:`, `ws:`, `wss:`, and `blob:`.
+- **Duplicate URLs:** Keeps only the first record for each unique URL. The comparison ignores case in the URL scheme and host, but preserves case in the path and other components.
+
+### URL normalization
+
+Normalization gives parseable URLs a consistent string representation based on the browser's URL rules, so that duplicate detection and sorting work more reliably.
+
+- For example, `https://example.com` becomes `https://example.com/`.
+- The normalized form is used for consistent comparison, duplicate detection, and sorting.
+- Normalization changes the URL's string representation only. It does not check whether the destination exists or can be accessed.
+- Values that cannot be parsed as URLs are kept as text. For example, `not a url` remains unchanged.
+
+### URL decoding
+
+When URL decoding is enabled, supported percent-encoded sequences are converted into readable characters. Reserved characters that define URL structure remain encoded.
+
+Examples of decoded sequences:
+
+| Encoded     | Decoded |
+|-------------|---------|
+| `%20`       | Space   |
+| `%2D`       | `-`     |
+| `%E3%81%82` | `あ`    |
+
+The following reserved characters remain encoded:
+
+| Encoded | Character |
+|---------|-----------|
+| `%23`   | `#`       |
+| `%3F`   | `?`       |
+| `%26`   | `&`       |
+| `%2F`   | `/`       |
+| `%3D`   | `=`       |
+| `%5C`   | `\`       |
+| `%25`   | `%`       |
+
+Invalid percent-encoded sequences and URLs that cannot be parsed are left unchanged.
+
+### Sorting and reverse order
+
+Choose one of the following sort modes:
+
+- **None:** Keep the order in which the tabs were collected.
+- **Alphabetic:** Sort URL strings alphabetically.
+- **Natural:** Sort numbers within URL strings by numeric value. For example, `page2` comes before `page10`.
+
+The **Reverse order** option reverses the result after sorting. When sort mode is `None`, it reverses the original collection order.
 
 ## Output formats
 
-| Type | Explanation |
-| --- | --- |
-| `url` | one URL per line |
-| `tsv` | `title\turl` per line |
-| `csv` | `title,url` per line |
-| `json` | `[ { "title": "...", "url": "..." }, ... ]` |
-| `markdown-link` | `[title](url)` per line |
-| `html-link` | `<a href="url">title</a>` per line |
+| Format          | Output                                                |
+|-----------------|-------------------------------------------------------|
+| `url`           | One URL per line                                      |
+| `tsv`           | `title\turl` per line                                 |
+| `csv`           | `title,url` per line                                  |
+| `json`          | A JSON array of objects with `title` and `url` fields |
+| `markdown-link` | `[title](url)` per line                               |
+| `html-link`     | `<a href="url">title</a>` per line                    |
 
-## Project links
+### Character escaping
 
-- Repository: https://github.com/snowy-tools/chrome-quick-copy-urls
-- Privacy policy source: `store/privacy-policy.md`
-- Support: https://github.com/snowy-tools/chrome-quick-copy-urls/issues
+The extension escapes or encodes characters that could break the structure of the selected output format.
+
+- **Plain URL list:** Writes one URL per line without titles or additional formatting.
+- **CSV and TSV:** Fields containing the delimiter, a double quotation mark, a carriage return, or a line feed are enclosed in double quotation marks. Double quotation marks inside a field are doubled. This keeps the output suitable for pasting into spreadsheet software.
+- **JSON:** Control characters and double quotation marks are escaped using JSON escape sequences so that titles and URLs remain valid JSON strings.
+- **Markdown:** Control characters and Markdown punctuation in titles are escaped. Characters in URLs that could break link syntax are encoded.
+- **HTML:** Control characters and HTML-sensitive characters in titles and URLs are escaped as HTML entities. These include `&`, `<`, `>`, `"`, and `'`.
+
+## Settings and data storage
+
+The extension remembers the popup's last-used settings automatically.
+
+You can configure the following options on the option page:
+
+- The tab collection scope for toolbar button, including `Same as last-used scope`.
+- Text area height in compact popup mode (in number of lines).
+
+It also remembers the following settings:
+
+- Popup display mode.
+- The last-used collection scope, which the toolbar button uses when `Same as last-used scope` is selected.
+- Output format and URL filter options.
+- URL decoding, sorting, and reverse order.
+
+Settings are stored locally using Chrome storage. Tab titles, URLs, processed tab records, and manually edited output are kept temporarily in memory and are not saved to Chrome storage.
+
+## Clipboard behavior
+
+- A keyboard shortcut or toolbar command collects tab titles and URLs and automatically copies the result in the configured format.
+- In the popup, **Copy** copies the text currently shown in the text area, including manual edits.
+- Clipboard writing uses the offscreen document required by Manifest V3.
 
 ## Install
 
-Install Quick Copy URLs from the [Chrome Web Store](https://chromewebstore.google.com/detail/hlljojkfkmgeclcbjdkejlcllopienbk).
+Install **Quick Copy URLs** from the [Chrome Web Store](https://chromewebstore.google.com/detail/hlljojkfkmgeclcbjdkejlcllopienbk).
 
-## Install for local development
+### Install for local development
 
 1. Clone the repository:
 
-```bash
-git clone https://github.com/snowy-tools/chrome-quick-copy-urls
-```
-
-2. Open `chrome://extensions/`.
+   ```bash
+   git clone https://github.com/snowy-tools/chrome-quick-copy-urls
+   ```
+2. Open `chrome://extensions/` in Chrome.
 3. Enable **Developer mode**.
 4. Click **Load unpacked**.
 5. Select the `chrome-quick-copy-urls` project directory.
 
+## Permissions and privacy
+
+The extension uses Manifest V3 and requests these permissions:
+
+- `tabs`: read tab titles and URLs
+- `storage`: save settings
+- `clipboardWrite`: write text to the clipboard
+- `offscreen`: copy text through the offscreen document required by Manifest V3
+
+It requests no host permissions and never reads page contents.
+
 ## Release workflow
 
-This repository separates normal development from release operations.
+Normal development and release operations are handled separately.
 
-1. Push normal development commits to `master`.
-2. When you are ready to start a release, run the `release-please` GitHub Actions workflow manually from the Actions tab.
-3. `release-please` creates or updates a Release PR with the version bump, changelog, commit range, and package metadata for review.
-4. Review the Release PR in GitHub. If anything looks wrong, fix the configuration or release metadata in a normal commit, push it, and rerun the `release-please` workflow.
-5. When the Release PR looks correct, merge it into `master`.
-6. The release is finalized by creating the GitHub Release. After that, the build workflow packages the Chrome extension and uploads the artifact to the release.
+1. Push development commits to `master` as usual.
+2. When you are ready to prepare a release, run the `release-please` workflow manually from the GitHub Actions tab.
+3. `release-please` creates or updates a Release PR with the version update, changelog, commit range, and package metadata.
+4. Review the Release PR. If anything needs correction, update the configuration or release metadata in a normal commit, push it, and run the workflow again.
+5. Merge the Release PR when it is ready.
+6. The GitHub Release is then created automatically. The build workflow packages the extension and uploads the artifact to the release.
 
-This avoids ad-hoc `chore: prepare release` / `chore: retry release` commits purely to test the release workflow.
+This workflow avoids creating temporary commits such as `chore: prepare release` or `chore: retry release` just to test the release process.
 
-## Notes
+## Project links
 
-- The extension uses Manifest V3.
-- It requests these permissions: `tabs`, `storage`, `clipboardWrite`, and `offscreen`.
-- No host permissions are requested, and the extension uses Chrome's tabs API without reading page contents.
-- Clipboard writes are handled through the offscreen document required by Manifest V3.
-- Popup display mode, sort mode, reverse order, the action button's configured tab collection scope, the last-used tab collection scope and output format, URL decode/filter settings, and the compact text area height are stored locally in Chrome storage. Tab titles, URLs, manually edited text, and collection results are held temporarily in memory and are not persisted there.
-- When you copy a collection, its generated text is written to the system clipboard.
-- The popup and background script share the same collection logic, so the current text area and the last action state stay in sync.
+- Repository: https://github.com/snowy-tools/chrome-quick-copy-urls
+- Support and bug reports: https://github.com/snowy-tools/chrome-quick-copy-urls/issues
+- [Privacy policy](https://github.com/snowy-tools/chrome-quick-copy-urls/blob/master/store/privacy-policy.md)
+
