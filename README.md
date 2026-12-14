@@ -22,7 +22,7 @@ The quick access to key features and a clean UI makes collecting tab information
 - **Collapsible popup:** Hide the detail options for a simpler, less cluttered view.
 - **Flexible tab collection scope:** Choose the current tab, selected tabs, a tab group, the current window, or all tabs.
 - **Multiple output formats:** URL list, TSV, CSV, JSON, Markdown, and HTML.
-- **Optional URL filters:** Exclude blank, duplicate, and non-web URLs.
+- **Optional URL filters:** Exclude blank, duplicate, and special URLs.
 - **URL decoding:** Optionally decode percent-encoded characters in collected URLs.
 - **Sorting:** Choose no sorting, alphabetic sorting, or natural sorting. Sorting uses the collected URL values after URL decoding is applied.
 - **CSV/TSV escaping:** Quote and escape title and URL cells when needed so spreadsheet software receives valid rows.
@@ -57,9 +57,9 @@ The popup lets you exclude:
 
 - Blank URLs
 - Duplicate URLs
-- Non-web URLs such as `chrome://`, `about:`, `data:`, `file:`, and similar special URLs
+- Special URLs such as `chrome://`, `devtools://`, `edge://`, `about:`, `data:`, `file:`, `javascript:`, `mailto:`, `tel:`, `ftp:`, `ws:`, `wss:`, and `blob:`
 
-The hint button beside **Exclude non-web URLs** describes the excluded URL types.
+The hint button beside **Exclude special URLs** describes the excluded URL types.
 
 ### Settings
 

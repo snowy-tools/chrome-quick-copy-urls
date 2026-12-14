@@ -33,7 +33,7 @@ The extension uses Chrome's local extension storage (`chrome.storage.local`) to 
 - Popup display mode
 - The action button's configured tab collection scope
 - The most recently used tab collection scope and output format
-- Whether to filter blank, duplicate, and non-web URLs
+- Whether to exclude duplicate, blank, and special URLs
 - Whether to decode URLs
 - Whether to sort alphabetically or naturally, or keep the original order
 - Whether to reverse the collected output
