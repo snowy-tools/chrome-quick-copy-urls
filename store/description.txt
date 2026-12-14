@@ -18,7 +18,7 @@ The quick access to key features and a clean UI makes collecting tab information
   ・ All tabs
 ● Multiple output formats: Copy URLs as a plain list, TSV, CSV, JSON, Markdown, or HTML.
 ● Optional URL filters: Exclude blank URLs, duplicates, and special URLs such as chrome://, about:, data:, file:, mailto:, tel:, ftp:, ws:, wss:, and blob:.
-● Optional URL decoding: Decode percent-encoded characters in collected URLs before copying. Sorting uses the collected URL values after decoding.
+● Optional URL decoding: Decode safe percent-encoded characters before copying. Sorting uses the collected URL values after decoding.
 ● Manual text edit: Edit collected text in the popup, to remove unwanted entries or correct information. While editing, collection settings are locked until reset edits or start a new collection.
 
 🚀 How to use

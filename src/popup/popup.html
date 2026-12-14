@@ -103,7 +103,7 @@
 		<p>Skip URLs such as chrome://, devtools://, edge://, about:, data:, file:, javascript:, mailto:, tel:, ftp:, ws:, wss:, blob:.</p>
 	</div>
 	<div id="decodeUrlHint" class="hint-popover" role="tooltip" popover>
-		<p>Convert percent-encoded characters in URLs to readable characters for the output. For example, %20 becomes a space.</p>
+		<p>Convert safe percent-encoded characters in URLs, while keeping reserved delimiters (like %23, %3F, %26, %2F) intact to preserve URL structure.</p>
 	</div>
 
 	<script type="module" src="popup.js"></script>

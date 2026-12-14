@@ -126,9 +126,76 @@ export function normalizeUrl(value) {
  * @returns {string} デコード済みURL。
  */
 export function safeDecodeUrl(value) {
+	const url = String(value ?? "");
+
 	try {
-		return decodeURIComponent(String(value ?? ""));
+		new URL(url);
 	} catch (error) {
-		return String(value ?? "");
+		return url;
 	}
+
+	const fragmentIndex = url.indexOf("#");
+	const withFragment = fragmentIndex === -1
+		? { base: url, fragment: "" }
+		: { base: url.slice(0, fragmentIndex), fragment: url.slice(fragmentIndex) };
+	const queryIndex = withFragment.base.indexOf("?");
+	const splitUrl = queryIndex === -1
+		? { prefix: withFragment.base, query: "" }
+		: { prefix: withFragment.base.slice(0, queryIndex), query: withFragment.base.slice(queryIndex) };
+
+	const schemeIndex = splitUrl.prefix.indexOf("://");
+	const authorityEnd = schemeIndex === -1
+		? -1
+		: splitUrl.prefix.indexOf("/", schemeIndex + 3);
+	const pathStart = authorityEnd === -1
+		? splitUrl.prefix.length
+		: authorityEnd;
+	const authority = splitUrl.prefix.slice(0, pathStart);
+	const path = splitUrl.prefix.slice(pathStart);
+
+	return `${authority}${decodeUrlComponent(path)}${decodeUrlComponent(splitUrl.query)}${decodeUrlComponent(withFragment.fragment)}`;
+}
+
+const STRUCTURAL_PERCENT_BYTES = new Set(["23", "3f", "2f", "26", "3d", "5c", "25"]);
+
+/**
+ * URL構造を変え得る予約文字を保持したまま、読みやすい文字をデコードする。
+ *
+ * @param {string} value URLパス・クエリ・フラグメントの一部。
+ * @returns {string} 安全にデコードした文字列。
+ */
+function decodeUrlComponent(value) {
+	let result = "";
+
+	for (let index = 0; index < value.length;) {
+		if (value[index] !== "%" || !/^[0-9a-f]{2}$/i.test(value.slice(index + 1, index + 3))) {
+			result += value[index];
+			index++;
+			continue;
+		}
+
+		const byte = value.slice(index + 1, index + 3).toLowerCase();
+		if (STRUCTURAL_PERCENT_BYTES.has(byte)) {
+			result += value.slice(index, index + 3);
+			index += 3;
+			continue;
+		}
+
+		let encodedRun = "";
+		while (index < value.length && value[index] === "%" && /^[0-9a-f]{2}$/i.test(value.slice(index + 1, index + 3))) {
+			const runByte = value.slice(index + 1, index + 3).toLowerCase();
+			if (STRUCTURAL_PERCENT_BYTES.has(runByte))
+				break;
+			encodedRun += value.slice(index, index + 3);
+			index += 3;
+		}
+
+		try {
+			result += decodeURIComponent(encodedRun);
+		} catch (error) {
+			result += encodedRun;
+		}
+	}
+
+	return result;
 }

@@ -85,4 +85,8 @@ test("normalizeUrl and safeDecodeUrl handle invalid values safely", () => {
 	assert.equal(normalizeUrl("not a url"), null);
 	assert.equal(safeDecodeUrl("https://example.com/a%20b"), "https://example.com/a b");
 	assert.equal(safeDecodeUrl("https://example.com/%E0%A4%A"), "https://example.com/%E0%A4%A");
+	assert.equal(
+		safeDecodeUrl("https://example.com/a%23b?x=a%26b%23c#part%3Fone"),
+		"https://example.com/a%23b?x=a%26b%23c#part%3Fone",
+	);
 });
