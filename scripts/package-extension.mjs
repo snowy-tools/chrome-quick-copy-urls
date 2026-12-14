@@ -17,6 +17,28 @@ const allowedFiles = new Set([
   'manifest.json',
 ]);
 
+function collectReferencedUiIcons(directory, requiredAssetPaths) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const entryPath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      collectReferencedUiIcons(entryPath, requiredAssetPaths);
+      continue;
+    }
+
+    if (!/\.(html|js)$/.test(entry.name))
+      continue;
+
+    const content = readFileSync(entryPath, 'utf8');
+    for (const match of content.matchAll(/assets\/ui-icons\/[^"' <)]+/g)) {
+      const sourcePath = path.resolve(rootDir, match[0]);
+      if (existsSync(sourcePath)) {
+        requiredAssetPaths.add(sourcePath);
+      }
+    }
+  }
+}
+
 /**
  * manifest.json 上で参照されているアイコンだけを dist にコピーする。
  * 未使用のサイズや開発用リソースが誤って配布物に混入しないようにする。
@@ -34,22 +56,7 @@ function copyRequiredAssetsFromManifest() {
     requiredAssetPaths.add(path.resolve(rootDir, iconPath));
   }
 
-  const popupIconPaths = [
-    'assets/ui-icons/settings_48dp_000000_FILL1_wght400_GRAD-25_opsz48.png',
-    'assets/ui-icons/list_arrow_48dp_000000_FILL1_wght500_GRAD200_opsz24.png',
-    'assets/ui-icons/swap_vert_48dp_000000_FILL1_wght400_GRAD200_opsz24.png',
-    'assets/ui-icons/refresh_48dp_000000_FILL1_wght500_GRAD200_opsz24.png',
-    'assets/ui-icons/alphabetic_sort_48.png',
-    'assets/ui-icons/numeric_sort_48.png',
-    'assets/ui-icons/atoz_48.png',
-    'assets/ui-icons/0to9_48.png',
-  ];
-  for (const iconPath of popupIconPaths) {
-    const sourcePath = path.resolve(rootDir, iconPath);
-    if (existsSync(sourcePath)) {
-      requiredAssetPaths.add(sourcePath);
-    }
-  }
+  collectReferencedUiIcons(path.join(rootDir, 'src'), requiredAssetPaths);
 
   for (const sourcePath of requiredAssetPaths) {
     const sourceRelative = path.relative(rootDir, sourcePath);
