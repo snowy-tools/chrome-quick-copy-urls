@@ -38,17 +38,38 @@ test("Markdown and HTML formats provide fallback titles", () => {
 
 test("Markdown formats escape title and URL special characters", () => {
 	const tabs = [{
-		title: String.raw`Alpha [Beta] \ Gamma`,
+		title: String.raw`Alpha [Beta] \ Gamma & <tag>`,
 		url: "https://example.com/a (b)\\c|d",
 	}];
 
 	assert.equal(
 		formatUrlList(tabs, "markdown-link"),
-		"[Alpha \\[Beta\\] \\\\ Gamma](https://example.com/a%20%28b%29%5Cc%7Cd)\n",
+		"[Alpha \\[Beta\\] \\\\ Gamma \\& \\<tag\\>](https://example.com/a%20%28b%29%5Cc%7Cd)\n",
 	);
 	assert.equal(
 		formatUrlList(tabs, "markdown-table"),
-		"| title | url |\n| --- | --- |\n| Alpha \\[Beta\\] \\\\ Gamma | https://example.com/a%20%28b%29%5Cc%7Cd |\n",
+		"| title | url |\n| --- | --- |\n| Alpha \\[Beta\\] \\\\ Gamma \\& \\<tag\\> | https://example.com/a%20%28b%29%5Cc%7Cd |\n",
+	);
+});
+
+test("Markdown title escaping leaves non-structural punctuation unchanged", () => {
+	const tabs = [{ title: "Alpha.Beta#Gamma+Delta!", url: "https://example.com" }];
+
+	assert.equal(
+		formatUrlList(tabs, "markdown-link"),
+		"[Alpha.Beta#Gamma+Delta!](https://example.com)\n",
+	);
+});
+
+test("HTML formats escape HTML-sensitive title and URL characters", () => {
+	const tabs = [{
+		title: `Alpha & <Beta> "Gamma" 'Delta'`,
+		url: `https://example.com/?a=1&b=<two>"three"'four'`,
+	}];
+
+	assert.equal(
+		formatUrlList(tabs, "html-link"),
+		'<a href="https://example.com/?a=1&amp;b=&lt;two&gt;&quot;three&quot;\'four\'"&gt;Alpha &amp; &lt;Beta&gt; "Gamma" \'Delta\'</a>\n',
 	);
 });
 

@@ -97,13 +97,12 @@ You can enable the following filters in the popup:
 Normalization gives parseable URLs a consistent string representation based on the browser's URL rules, so that duplicate detection and sorting work more reliably.
 
 - For example, `https://example.com` becomes `https://example.com/`.
-- The normalized form is used for consistent comparison, duplicate detection, and sorting.
 - Normalization changes the URL's string representation only. It does not check whether the destination exists or can be accessed.
 - Values that cannot be parsed as URLs are kept as text. For example, `not a url` remains unchanged.
 
 ### URL decoding
 
-When URL decoding is enabled, supported percent-encoded sequences are converted into readable characters. Reserved characters that define URL structure remain encoded.
+When URL decoding is enabled, supported percent-encoded sequences are converted into readable characters. Characters that could change the meaning of a URL, break a link, or disguise its appearance remain encoded.
 
 Examples of decoded sequences:
 
@@ -113,17 +112,27 @@ Examples of decoded sequences:
 | `%2D`       | `-`     |
 | `%E3%81%82` | `あ`    |
 
-The following reserved characters remain encoded:
+***Note***: `%20` is decoded into a space ` `, so be careful to handle the output URLs with other software
 
-| Encoded | Character |
-|---------|-----------|
-| `%23`   | `#`       |
-| `%3F`   | `?`       |
-| `%26`   | `&`       |
-| `%2F`   | `/`       |
-| `%3D`   | `=`       |
-| `%5C`   | `\`       |
-| `%25`   | `%`       |
+The following characters remain encoded:
+
+| Encoded | Character | Reason                                                  |
+|---------|-----------|---------------------------------------------------------|
+| `%23`   | `#`       | Start of a fragment                                     |
+| `%24`   | `$`       | Reserved for URL syntax                                 |
+| `%26`   | `&`       | Delimiter of query parameters                           |
+| `%2B`   | `+`       | Handled as special character sometimes                  |
+| `%2C`   | `,`       | Reserved for URL syntax                                 |
+| `%2F`   | `/`       | Delimiter of path                                       |
+| `%3A`   | `:`       | Delimiter of scheme or port                             |
+| `%3B`   | `;`       | Reserved for URL syntax                                 |
+| `%3D`   | `=`       | Separator of query parameter's key/value                |
+| `%3F`   | `?`       | Start of query                                          |
+| `%40`   | `@`       | Delimiter of user information and host                  |
+| `%25`   | `%`       | To avoid unintended double escape like `%2520` -> `%20` |
+| `%5C`   | `\`       |                                                         |
+
+Plus, control characters such as `%09` (`\t`), `%0A` (`\n`), and `%0D` (`\r`) also remain encoded, to prevent output text from being broken.
 
 Invalid percent-encoded sequences and URLs that cannot be parsed are left unchanged.
 
@@ -145,18 +154,33 @@ The **Reverse order** option reverses the result after sorting. When sort mode i
 | `tsv`           | `title\turl` per line                                 |
 | `csv`           | `title,url` per line                                  |
 | `json`          | A JSON array of objects with `title` and `url` fields |
-| `markdown-link` | `[title](url)` per line                               |
 | `html-link`     | `<a href="url">title</a>` per line                    |
+| `markdown-link` | `- [title](url)` per line                               |
+
+### Line separators
+
+Generated output uses LF (`\n`) line feeds, not CRLF (`\r\n`) or CR (`\r`) for separating lines. This applies consistently across output formats, including JSON separators and the trailing newline in populated outputs.
 
 ### Character escaping
 
 The extension escapes or encodes characters that could break the structure of the selected output format.
 
-- **Plain URL list:** Writes one URL per line without titles or additional formatting.
-- **CSV and TSV:** Fields containing the delimiter, a double quotation mark, a carriage return, or a line feed are enclosed in double quotation marks. Double quotation marks inside a field are doubled. This keeps the output suitable for pasting into spreadsheet software.
-- **JSON:** Control characters and double quotation marks are escaped using JSON escape sequences so that titles and URLs remain valid JSON strings.
-- **Markdown:** Control characters and Markdown punctuation in titles are escaped. Characters in URLs that could break link syntax are encoded.
-- **HTML:** Control characters and HTML-sensitive characters in titles and URLs are escaped as HTML entities. These include `&`, `<`, `>`, `"`, and `'`.
+- **Plain URL list:** Writes one URL per line without titles, replacing consecutive line breaks (`\n`, `\r`) with a space.
+- **TSV:** Fields containing `"`, `\t`, `\r`, `\n` are wrapped in double quotes. The character `"` inside a field is doubled as `""`. This format is intended for pasting into spreadsheet applications. Note that tools such as `cut` and `awk` do not interpret the quotes.
+- **CSV:** Fields containing any of `,`, `"`, `\r`, `\n` are wrapped in double quotes. The character `"` inside a field is doubled as `""`.
+- **JSON:** Control characters (U+0000 - U+001F), `"` and `\` are escaped using JSON escape sequences.
+- **HTML links:** In double-quoted URL attributes, `&`, `<`, `>`, `"` are escaped, like `&` -> `&amp;`. In titles, `&`, `<`, `>` are escaped. Consecutive line breaks (`\n`, `\r`) are replaced with a space.
+- **Markdown links:**
+  - In link titles, consecutive line breaks are replaced with a space, and `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `~`, `&` are backslash-escaped.
+  - In URLs, ` ` (space), `\`, `(`, `)`, `<`, `>`, `|` are percent-encoded to prevent link syntax form being broken. `&` is written as `&amp;` only when it would otherwise be read as a character reference, such as `&copy;`, `&#169;`, or `&#xA9;`.
+
+### Formula injection protection
+
+Spreadsheet applications may treat a CSV or TSV field as a formula, even when the field is quoted. Page titles are controlled by websites, so they should not be trusted.
+
+When **Neutralize formulas** is enabled (the default), a single quote (`'`) is added to the beginning of any CSV or TSV field that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return. This is done before the quoting described above.
+
+This option changes the copied data. Disable it if you need the original values, for example when passing the output to another program.
 
 ## Settings and data storage
 
@@ -179,8 +203,9 @@ Settings are stored locally using Chrome storage. Tab titles, URLs, processed ta
 ## Clipboard behavior
 
 - A keyboard shortcut or toolbar command collects tab titles and URLs and automatically copies the result in the configured format.
-- In the popup, **Copy** copies the text currently shown in the text area, including manual edits.
-- Clipboard writing uses the offscreen document required by Manifest V3.
+  - It uses the offscreen document required by Manifest V3.
+- In the popup, **Copy** button copies the text currently shown in the text area, including manual edits.
+  - It writes to the clipboard directly with `navigator.clipboard.writeText(text)` and does not use the offscreen document.
 
 ## Install
 
@@ -205,7 +230,7 @@ The extension uses Manifest V3 and requests these permissions:
 - `tabs`: read tab titles and URLs
 - `storage`: save settings
 - `clipboardWrite`: write text to the clipboard
-- `offscreen`: copy text through the offscreen document required by Manifest V3
+- `offscreen`: copy text through the offscreen document for automatic copies triggered by keyboard shortcuts or the toolbar button
 
 It requests no host permissions and never reads page contents.
 
@@ -227,4 +252,3 @@ This workflow avoids creating temporary commits such as `chore: prepare release`
 - Repository: https://github.com/snowy-tools/chrome-quick-copy-urls
 - Support and bug reports: https://github.com/snowy-tools/chrome-quick-copy-urls/issues
 - [Privacy policy](https://github.com/snowy-tools/chrome-quick-copy-urls/blob/master/store/privacy-policy.md)
-

@@ -54,30 +54,30 @@ const FORMATTERS = {
 	"markdown-link": {
 		formatItem: ({ title, url }) => `[${title}](${url})\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeMarkdownTitle, url: encodeMarkdownUrl },
+		escapers: { title: escapeMarkdownLinkText, url: encodeMarkdownLinkURL },
 	},
 	"markdown-list": {
 		formatItem: ({ title, url }) => `- [${title}](${url})\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeMarkdownTitle, url: encodeMarkdownUrl },
+		escapers: { title: escapeMarkdownLinkText, url: encodeMarkdownLinkURL },
 	},
 	"markdown-table": {
 		prefix: "| title | url |\n| --- | --- |\n",
 		formatItem: ({ title, url }) => `| ${title} | ${url} |\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeMarkdownTableCell, url: encodeMarkdownUrl },
+		escapers: { title: escapeMarkdownTableCell, url: encodeMarkdownLinkURL },
 	},
 	"html-link": {
 		formatItem: ({ title, url }) => `<a href="${url}">${title}</a>\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeHtml, url: escapeHtml },
+		escapers: { title: escapeHtmlText, url: escapeHtmlAttribute },
 	},
 	"html-list": {
 		prefix: "<ul>\n",
 		formatItem: ({ title, url }) => `\t<li><a href="${url}">${title}</a></li>\n`,
 		suffix: "</ul>\n",
 		defaultTitle: "Untitled",
-		escapers: { title: escapeHtml, url: escapeHtml },
+		escapers: { title: escapeHtmlText, url: escapeHtmlAttribute },
 	},
 };
 
@@ -248,13 +248,25 @@ function escapeDelimitedCell(value, delimiter) {
  * @param {string} value 文字列。
  * @returns {string} エスケープ済み文字列。
  */
-function escapeHtml(value) {
+function escapeHtmlText(value) {
+	return String(value ?? "")
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
+}
+
+/**
+ * HTML属性で解析を壊す文字だけをエスケープする。
+ *
+ * @param {string} value URL文字列。
+ * @returns {string} エスケープ済み文字列。
+ */
+function escapeHtmlAttribute(value) {
 	return String(value ?? "")
 		.replaceAll("&", "&amp;")
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
+		.replaceAll('"', "&quot;");
 }
 
 /**
@@ -263,9 +275,9 @@ function escapeHtml(value) {
  * @param {string} url URL文字列。
  * @returns {string} エンコード後のURL文字列。
  */
-function encodeMarkdownUrl(url) {
+function encodeMarkdownLinkURL(url) {
 	return String(url ?? "")
-		.replace(/\s+/g, "%20")
+		.replace(/\s/g, "%20")
 		.replace(/\\/g, "%5C")
 		.replace(/\(/g, "%28")
 		.replace(/\)/g, "%29")
@@ -280,10 +292,10 @@ function encodeMarkdownUrl(url) {
  * @param {string} title タイトル文字列。
  * @returns {string} エスケープ後のタイトル文字列。
  */
-function escapeMarkdownTitle(title) {
+function escapeMarkdownLinkText(title) {
 	return String(title ?? "")
 		.replace(/\\/g, "\\\\")
-		.replace(/([`*_[\]{}()#+\-.!])/g, "\\$1");
+		.replace(/([`*_[\]<>~&])/g, "\\$1");
 }
 
 /**
@@ -293,7 +305,7 @@ function escapeMarkdownTitle(title) {
  * @returns {string} エスケープ済みセル文字列。
  */
 function escapeMarkdownTableCell(value) {
-	return escapeMarkdownTitle(value)
+	return escapeMarkdownLinkText(value)
 		.replace(/\|/g, "\\|")
 		.replace(/\r\n|\r|\n/g, "<br>");
 }
