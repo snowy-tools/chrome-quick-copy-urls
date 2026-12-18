@@ -20,7 +20,7 @@ Use a keyboard shortcut or the toolbar button to collect tab information. You ca
 - **Multiple output formats:** Generate a plain URL list, TSV, CSV, JSON, Markdown links, or HTML links.
 - **Optional URL processing:** Filter blank, special, or duplicate URLs; decode selected percent-encoded characters; and sort or reverse the results.
 - **Editable output:** Correct details or remove entries directly in the popup before copying.
-- **Clear action feedback:** The popup displays a confirmation message with a brief highlight animation after an action.
+- **Clear feedback:** See confirmation message shown with noticeable animation after each action.
 - **Compact view:** Collapse the popup's settings to reduce clutter.
 
 ## Usage
@@ -47,7 +47,7 @@ Use a keyboard shortcut or the toolbar button to collect tab records and copy th
 The popup lets you adjust collection and output settings and preview the result before copying it.
 
 - **Collection scope and output format:** Choose which tabs to collect and how to format the output. The displayed text updates immediately.
-- **Sort:** Choose `None`, `Alphabetic`, or `Natural` sorting.
+- **Sort:** Choose `None`, `Standard`, or `Natural` sorting.
 - **Reverse order:** Reverse the collection order or the sorted result.
 - **Decode URLs:** Decode supported percent-encoded sequences into readable characters.
 - **Text area:** View and edit the formatted output. You can remove entries or correct details before copying.
@@ -65,14 +65,19 @@ Each new copy command triggered by a keyboard shortcut or the toolbar button col
 The processing steps are:
 
 1. **Collect:** Read each tab's URL and title in the selected scope.
-2. **Trim:** Remove whitespace from the beginning and end of each URL.
-3. **Filter URLs:** Remove blank URLs and/or selected special URLs when the corresponding filters are enabled.
-4. **Normalize URLs:** Parse URLs and serialize them into standard forms.
-5. **Decode URLs:** Decode supported percent-encoded sequences when enabled.
-6. **Remove duplicates:** Remove records with duplicate URLs when enabled.
-7. **Sort and reverse:** Apply the selected display order.
-8. **Format:** Convert the remaining records to the selected output format.
-9. **Copy:** Copy the result when the command performs an automatic copy. In the popup, use **Copy** to copy the displayed text, including manual edits.
+2. **Normalize URLs:** Trim surrounding whitespace, then parse and
+   serialize each URL into a standard form. If a URL cannot be parsed,
+   the trimmed text is kept as is.
+3. **Filter URLs:** Remove blank URLs and/or special URLs when the
+   corresponding filters are enabled.
+4. **Decode URLs:** Decode supported percent-encoded sequences when enabled.
+5. **Remove duplicates:** Remove records with duplicate URLs when enabled.
+6. **Sort and reverse:** Apply the selected display order.
+7. **Format:** Percent-encode any control characters left in URLs, then
+   apply the selected format's escaping rules.
+8. **Copy:** Copy the result when the command performs an automatic copy.
+   In the popup, use **Copy** to copy the displayed text, including manual
+   edits.
 
 The popup reuses the tab records from the most recent collection:
 
@@ -87,83 +92,88 @@ The popup reuses the tab records from the most recent collection:
 You can enable the following filters in the popup:
 
 - **Blank URLs:** Remove URLs that are empty after surrounding whitespace is trimmed.
-- **Special URLs:** Remove URLs that use selected schemes, including:
-  - `chrome://`, `chrome-extension://`, `devtools://`, `edge://`, `about:`, `data:`, `file:`, `javascript:`, `mailto:`, `tel:`, `ftp:`, `ws:`, `wss:`, and `blob:`.
-- **Duplicate URLs:** Keep only the first record for each URL. It ignores case in the scheme and host and in the hexadecimal digits of valid percent-encoded bytes. It preserves case in the path, query, fragment, and other components.
+- **Special URLs:** Remove browser-internal pages and non-web schemes, including:
+  - `chrome://`, `chrome-extension://`, `devtools://`, `edge://`, `about:`, `data:`, `file:`, `javascript:`, `mailto:`, `tel:`, `ftp:`, `ws:`, `wss:`, and `blob:`. Note that this is not the same as the WHATWG "special schemes".
+  - Scheme matching ignores letter case.
+- **Duplicate URLs:** Keep the first record for each duplicate. See [Duplicate URLs](#duplicate-urls) for comparison details.
 
 ### URL normalization
 
-Normalization gives parseable URLs a consistent string representation. The extension parses each URL with the browser's `URL` constructor and serializes the resulting URL. This helps duplicate detection and sorting use consistent input.
+Normalization gives each parseable URL a consistent form using the browser's `URL` constructor ([WHATWG URL Standard](https://url.spec.whatwg.org/)).
+This keeps duplicate detection and sorting consistent. It does not check whether the destination exists.
 
-- For example, `https://example.com` becomes `https://example.com/`.
-- The parser may canonicalize other components. It lowercases the scheme and host, removes default ports, resolves dot segments, converts internationalized hostnames to ASCII (Punycode), and percent-encodes characters that require encoding.
-- The extension trims surrounding whitespace before parsing. The URL parser also removes ASCII tab, line feed, and carriage return characters from the input. Spaces and other characters may be serialized in percent-encoded form, depending on the URL component.
-- If parsing fails, the extension keeps the trimmed input as text. For example, `not a url` remains unchanged. URL decoding is not applied to these values.
-- Normalization changes the URL's string representation. It does not check whether the destination exists or can be accessed.
+- `https://example.com` → `https://example.com/`
+- `HTTPS://Example.com:443/a/../b` → `https://example.com/b`
 
-The URL parser follows the [WHATWG URL Standard](https://url.spec.whatwg.org/) through the browser's `URL` constructor. The URL decoding rules below use the unreserved-character definition in [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986).
+For details and parse-failure behavior, see
+[SPEC.md](docs/SPEC.md).
 
 ### URL decoding
 
-When enabled, URL decoding converts selected percent-encoded UTF-8 sequences into readable characters. It is intended to improve readability, not to change URL structure. The extension decodes only characters that are unlikely to change the URL's meaning or interfere with the output format.
+Decoding makes percent-encoded characters readable without changing the URL's structure. Only following character kinds are decoded:
 
-Decoding is applied to the normalized URL string as a whole, including its path, query, and fragment. It does not convert Punycode hostnames back to Unicode. It does not interpret `+` as a space, and it does not perform Unicode normalization such as NFC or NFKC.
+- Unreserved ASCII characters (`A-Z a-z 0-9 - . _ ~`)
+- Ordinary non-ASCII characters, including emoji
+- Emoji sequences that need joiners or selectors
 
-**Supported characters**
+Following patterns stay encoded as is:
 
-- **Unreserved ASCII:** Letters (`A-Z`, `a-z`), digits (`0-9`), hyphen (`-`), period (`.`), underscore (`_`), and tilde (`~`). These are the unreserved characters defined by RFC 3986.
-- **Non-ASCII characters:** Unicode code points outside general categories `C` (Other) and `Z` (Separator), and without the `Default_Ignorable_Code_Point` property. This excludes control, formatting, unassigned, private-use, and separator characters, among others.
-- **RGI Emoji sequences:** The exclusions above do not apply to code points that are part of a complete RGI Emoji sequence. This allows required characters such as zero-width joiners, variation selectors, and emoji tag characters to be decoded when they form part of a recognized sequence. The sequence is checked against the complete URL text, including surrounding Unicode characters, rather than checking each code point in isolation. An isolated joiner or selector is still excluded.
+- Percent-encoding characters of URL delimiters, spaces, control, formatting, or separator characters
+- Invalid or incomplete percent-encoding
+- Punycode hostnames, that can be converted to Unicode
+- Plus sign (`+`) which is often treated as a space
 
-Unicode character properties and RGI Emoji sequences are based on [Unicode 18.0 and Emoji 18.0 (UTS #51)](https://www.unicode.org/reports/tr51/tr51-31.html). A future change to the Unicode data version may change which characters qualify for decoding.
+See [SPEC.md](docs/SPEC.md) for the full rules.
 
-All other percent-encoded sequences remain encoded. This includes URL delimiters and characters that may interfere with plain-text or formatted output. A literal `+` is never treated as a space. This policy does not detect visually confusable Unicode characters, so it cannot prevent every deceptive-looking URL.
+Only characters that are safe to show are decoded, so the URL's meaning and the output format are never changed:
 
-| Encoded seq.        | Character              | Reason it remains encoded                                |
-|---------------------|------------------------|----------------------------------------------------------|
-| `%20`               | Space                  | Can split or disrupt a URL in plain-text output          |
-| `%23`, `%2F`, `%3F` | `#`, `/`, `?`          | URL delimiters                                           |
-| `%26`, `%3D`        | `&`, `=`               | Common query delimiters                                  |
-| `%25`               | `%`                    | Prevents double decoding, such as `%2520` becoming `%20` |
-| `%22`, `%3C`        | `"`, `<`               | Can interfere with link or markup syntax                 |
-| `%0A`               | Line feed              | Can break output lines                                   |
-| `%E3%80%80`         | Ideographic space      | Can split or disrupt a URL in plain-text output          |
-| `%E2%80%AE`         | Right-to-left override | Can visually disguise a URL                              |
+| Input          | Output  | Why                                  |
+|----------------|---------|--------------------------------------|
+| `%E3%81%82`    | `あ`    | Ordinary character, decoded          |
+| `%20`          | `%20`   | Space, kept                          |
+| `%2F`          | `%2F`   | URL delimiter, kept                  |
+| `%25`          | `%25`   | Percent sign, kept                   |
+| `%2520`        | `%2520` | `%25` is kept, so no double decoding |
+| `%0A`          | `%0A`   | Control character, kept              |
+| `%E3%81%82%FF` | `あ%FF` | Invalid byte kept, the rest decoded  |
 
-**Invalid input**
+### Removing duplicate URLs
 
-- Only complete, valid UTF-8 sequences are decoded. Invalid or incomplete UTF-8 bytes remain in their original percent-encoded form. Valid sequences before or after them are still decoded. For example, `%E3%81%82%FF` becomes `あ%FF`.
-- A percent sign (`%`) must be followed immediately by two ASCII hexadecimal digits to form a percent-encoded byte. If it is not, the extension copies the `%` and the next two characters unchanged, then resumes decoding after those characters. If fewer than two characters remain, it copies the remainder unchanged. For example, `%2%35` remains `%2%35`. This prevents the decoder from interpreting an overlapping sequence that was not available at the point where scanning reached it.
-- URLs that cannot be parsed during normalization are kept as trimmed text and are not decoded.
+Duplicates are detected after normalization and optional decoding, and the first record for the records with "same" URL is kept. Hexadecimal digits in percent-encoded bytes are compared case-insensitively (`%2f` = `%2F`). Paths, queries, and fragments are otherwise case-sensitive.
 
-### Duplicate comparison
-
-For parseable URLs, duplicate detection compares the normalized URL after optional decoding. Scheme and host are compared without regard to case. The hexadecimal digits in valid percent-encoded byte sequences are also compared without regard to case, because `%2f` and `%2F` represent the same byte. Other components remain case-sensitive.
-
-For values that could not be parsed as URLs, duplicate detection uses exact string matching after trimming. The extension does not try to infer URL components from an unparseable string.
-
-Unicode normalization is not applied before comparison. Visually identical strings with different Unicode code-point sequences may therefore be treated as different URLs.
+For URLs that cannot be parsed, duplicates are compared as exact trimmed strings. See [SPEC.md](docs/SPEC.md) for details.
 
 ### Sorting and reverse order
 
 Choose one of the following sort modes:
 
 - **None:** Keep the order in which the tabs were collected.
-- **Alphabetic:** Sort URL strings alphabetically.
+- **Standard:** Sort URL strings by Unicode code point order.
 - **Natural:** Sort numbers within URL strings by numeric value. For example, `page2` comes before `page10`.
 
 The **Reverse order** option reverses the result after sorting. When sort mode is `None`, it reverses the original collection order.
 
+See [SPEC.md](docs/SPEC.md) for processing details.
+
 ## Output formats
 
-| Format          | Output                                                |
-|-----------------|-------------------------------------------------------|
-| `url`           | One URL per line                                      |
-| `tsv`           | `title\turl` per line                                 |
-| `csv`           | `title,url` per line                                  |
-| `json`          | A JSON array of objects with `title` and `url` fields |
-| `html-link`     | `<a href="url">title</a>` per line                    |
-| `markdown-link` | `- [title](url)` per line                             |
+| Format         | Output                                                                              |
+|----------------|-------------------------------------------------------------------------------------|
+| URL list       | One URL per line                                                                    |
+| TSV            | `title<TAB>url` per record, no header row                                           |
+| CSV            | `title,url` per record, no header row                                               |
+| JSON           | An array of objects with `title` and `url` fields, with indentation and line breaks |
+| HTML links     | `<a href="url">title</a>` per record                                                |
+| Markdown links | `- [title](url)` per record                                                         |
+
+See [SPEC.md](docs/SPEC.md) for record separators and the complete escaping rules.
+
+Each record normally occupies one line, because tab titles and URLs do not normally contain line breaks. If one does appear exceptionally:
+
+- URL list: control characters in the URL are percent-encoded to keep records on separate lines.
+- TSV / CSV: the field is quoted, so the record may span multiple lines.
+- JSON: the characters are backslash-escaped.
+- HTML / Markdown: a run of CR/LF characters in a title becomes one space.
 
 ### Record separators
 
@@ -171,63 +181,31 @@ Generated output uses LF (`\n`) to separate records. It does not use CRLF (`\r\n
 
 ### Character escaping
 
-Each output format applies its own serialization and escaping rules after URL processing. These rules protect the output syntax; they are separate from URL normalization and URL decoding.
+Tab titles and URLs do not normally contain control characters such as
+line feeds or tabs. The extension never deletes them; they are encoded or
+escaped. The rules below only define the output if one appears.
 
-For URL fields, any remaining ASCII control characters (U+0000–U+001F and U+007F) are percent-encoded as `%HH` before formatting. This mainly affects text retained when URL parsing fails. It basically keeps URL values on one output line and prevents control characters from breaking link syntax. This formatting step does not change the stored tab record or run URL decoding again.
+| Format         | Escaping                                                                                                                                                           |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| URL list       | ASCII control characters in URLs are percent-encoded as `%HH` so they cannot break record boundaries.                                                              |
+| TSV / CSV      | Fields containing the delimiter (tab or comma), `"`, CR, or LF are double-quoted; `"` is doubled. A quoted field with an embedded line break spans multiple lines. |
+| JSON           | Standard JSON escaping; the array is indented by two spaces.                                                                                                       |
+| HTML links     | `&`, `<`, `>` (and `"` in `href`) become character references. ASCII control characters in URLs are percent-encoded. CR/LF runs in titles become one space.        |
+| Markdown links | Special characters become decimal references (`&#N;`); ASCII control characters in URLs are percent-encoded. See [SPEC.md](docs/SPEC.md).                          |
 
-- **Plain URL list:** Outputs one URL per line without titles. It does not apply additional format-specific escaping beyond the URL-field control-character handling described above.
-- **TSV:** A field containing a double quote (`"`), tab (`\t`), carriage return (`\r`), or line feed (`\n`) is wrapped in double quotes. Each double quote inside the field is doubled (`""`).
-- **CSV:** A field containing a comma (`,`), double quote (`"`), carriage return (`\r`), or line feed (`\n`) is wrapped in double quotes. Each double quote inside the field is doubled (`""`).
+Numeric character references are used because some Markdown viewers that do not fully follow CommonMark may not handle backslash escapes correctly.
 
 **Note:** The quoting convention used for TSV and CSV is intended for spreadsheet applications. Command-line tools such as `cut` and `awk` do not interpret quoted fields.
 
-- **JSON:** Control characters (U+0000–U+001F), double quotes (`"`), and backslashes (`\`) are escaped using JSON escape sequences.
-- **HTML links:** In the double-quoted `href` attribute, `&`, `<`, `>`, and `"` are escaped as HTML character references, such as `&amp;`. In the link text, `&`, `<`, and `>` are escaped. Consecutive CR and LF characters in titles are replaced with a single space.
-- **Markdown links:** Special characters are written as decimal numeric character references (`&#N;`). CommonMark-compatible parsers resolve these references in link text and link destinations. The generated source is not intended to be human-readable.
-  - In link text (the tab title), `\`, `` ` ``, `*`, `_`, `[`, `]`, `<`, `>`, `~`, and `&` are always converted.
-  - In link destinations (the URLs), `(`, `)`, `\`, `<`, `>`, `&`, and spaces are always converted.
-  - Consecutive CR and LF characters in titles are replaced with a single space.
-
-The Markdown output follows [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) link syntax. In particular, link destinations cannot contain literal spaces, ASCII control characters, or line endings. Numeric character references are used for the listed special characters so the source remains valid while the parser reconstructs the intended characters.
+**Note:** Because `&` in URLs is written as `&#38;`, the Markdown source looks cluttered for most URLs with query strings. This method is to display the links correctly in viewers incompatible to CommonMark which doesn't support backslash-escaping.
 
 ## Settings and data storage
 
-The extension remembers the popup's last-used settings automatically.
-
-You can configure the following options on the Options page:
-
-- The collection scope used by the toolbar button, including `Same as last-used scope`.
-- The text area height in compact popup mode, in lines.
-
-The extension also remembers:
-
-- Popup display mode.
-- The last-used collection scope, which the toolbar button uses when `Same as last-used scope` is selected.
-- Output format and URL filter options.
-- URL decoding, sorting, and reverse order.
-
-Settings are stored locally using Chrome storage. Tab titles, URLs, processed tab records, and manually edited output are kept temporarily in memory and are not saved to Chrome storage.
-
-## Clipboard behavior
-
-- A keyboard shortcut or toolbar command collects tab titles and URLs and automatically copies the result in the configured format. It uses the offscreen document required by Manifest V3.
-- The popup's **Copy** button copies the text currently shown in the text area, including manual edits. It uses `navigator.clipboard.writeText(text)` directly and does not use the offscreen document.
+The Options page lets you set the toolbar button's collection scope and the text area height in compact popup mode. Popup settings are remembered automatically and stored locally using Chrome storage. Tab titles, URLs, processed records, and manually edited output are held temporarily in memory and are not saved to Chrome storage.
 
 ## Install
 
 Install **Quick Copy URLs** from the [Chrome Web Store](https://chromewebstore.google.com/detail/hlljojkfkmgeclcbjdkejlcllopienbk).
-
-### Install for local development
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/snowy-tools/chrome-quick-copy-urls
-   ```
-2. Open `chrome://extensions/` in Chrome.
-3. Enable **Developer mode**.
-4. Click **Load unpacked**.
-5. Select the `chrome-quick-copy-urls` project directory.
 
 ## Permissions and privacy
 
@@ -240,18 +218,7 @@ The extension uses Manifest V3 and requests these permissions:
 
 The extension requests no host permissions and never reads page contents.
 
-## Release workflow
-
-Normal development and release operations are handled separately.
-
-1. Push development commits to `master` as usual.
-2. When you are ready to prepare a release, run the `release-please` workflow manually from the GitHub Actions tab.
-3. `release-please` creates or updates a Release PR with the version update, changelog, commit range, and package metadata.
-4. Review the Release PR. To correct anything, update the configuration or release metadata in a normal commit, push it, and run the workflow again.
-5. Merge the Release PR when it is ready.
-6. The GitHub Release is then created automatically. The build workflow packages the extension and uploads the artifact to the release.
-
-This workflow avoids temporary commits such as `chore: prepare release` or `chore: retry release` that are used only to test the release process.
+For local installation, release workflow, and clipboard implementation details, see [development.md](docs/development.md).
 
 ## Project links
 
