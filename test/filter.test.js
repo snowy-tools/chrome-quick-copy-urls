@@ -31,6 +31,18 @@ test("isSpecialUrl recognizes browser and non-web protocols", () => {
 	assert.equal(isSpecialUrl("https://example.com"), false);
 });
 
+test("isSpecialUrl leaves empty and parse-failed URLs unclassified", () => {
+	assert.equal(isSpecialUrl(""), false);
+	assert.equal(isSpecialUrl("   "), false);
+	assert.equal(isSpecialUrl("not a url"), false);
+});
+
+test("isSpecialUrl excludes every determinable non-web scheme", () => {
+	assert.equal(isSpecialUrl("custom-scheme://example.com"), true);
+	assert.equal(isSpecialUrl("HTTP://example.com"), false);
+	assert.equal(isSpecialUrl("  https://example.com/path  "), false);
+});
+
 test("normalizeAndFilterTabs excludes blank and special URLs", () => {
 	const tabs = [
 		{ id: 1, title: "Blank", url: "   " },

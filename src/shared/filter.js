@@ -70,10 +70,8 @@ function normalizeDuplicateHexCase(value) {
 	return String(value ?? "").replace(/%([0-9a-f]{2})/gi, (match, hex) => `%${hex.toUpperCase()}`);
 }
 
-const SPECIAL_URL_PATTERN = /^(about:|chrome:\/\/|chrome-extension:\/\/|devtools:\/\/|edge:\/\/|javascript:|data:|file:|mailto:|tel:|ftp:|ws:|wss:|blob:)/i;
-
 /**
- * 特殊URLや無効なURLを除外する。
+ * 特殊URLを除外する。
  *
  * @param {string} value URL文字列。
  * @returns {boolean} 除外対象なら true。
@@ -83,8 +81,13 @@ export function isSpecialUrl(value) {
 	
 	if (!url)
 		return false;
-	
-	return SPECIAL_URL_PATTERN.test(url);
+
+	try {
+		const protocol = new URL(url).protocol.toLowerCase();
+		return protocol !== "http:" && protocol !== "https:";
+	} catch (error) {
+		return false;
+	}
 }
 
 /**
