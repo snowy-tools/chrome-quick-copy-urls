@@ -73,6 +73,7 @@ const DEFAULT_PREFERENCES = {
 	lineBreak: "LF",
 	copyEmptyOutput: true,
 	usePendingUrl: false,
+	formulaMitigation: false,
 };
 
 /**
@@ -89,6 +90,8 @@ const DEFAULT_LAST_CONDITION = {
 	reverseMode: false,
 	lineBreak: "LF",
 	copyEmptyOutput: true,
+	usePendingUrl: false,
+	formulaMitigation: false,
 };
 
 /**
@@ -114,6 +117,7 @@ function normalizeFilterOptions(filterOptions = {}) {
 		filterSpecialUrls: filterOptions.filterSpecialUrls ?? false,
 		decodeUrls: filterOptions.decodeUrls ?? false,
 		usePendingUrl: filterOptions.usePendingUrl === true,
+		formulaMitigation: filterOptions.formulaMitigation === true,
 	};
 }
 
@@ -132,6 +136,7 @@ async function initializeStorageDefaults() {
 		lineBreak: normalizeLineBreak(current.lineBreak),
 		copyEmptyOutput: current.copyEmptyOutput !== false,
 		usePendingUrl: current.usePendingUrl === true,
+		formulaMitigation: current.formulaMitigation === true,
 		actionButtonTabScope: current.actionButtonTabScope
 			?? current.actionButtonCollectRange
 			?? DEFAULT_PREFERENCES.actionButtonTabScope,
@@ -204,6 +209,7 @@ async function onCommand(command, tab) {
 		...DEFAULT_LAST_CONDITION,
 		copyEmptyOutput: true,
 		usePendingUrl: false,
+		formulaMitigation: false,
 	});
 	const filterOptions = normalizeFilterOptions(data);
 	
@@ -267,6 +273,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
 			usePendingUrl: message.usePendingUrl,
+			formulaMitigation: message.formulaMitigation,
 		},
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
@@ -306,7 +313,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	sortMode = normalizeSortMode(sortMode);
 	lineBreak = normalizeLineBreak(lineBreak);
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl } = filterSettings;
+	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl, formulaMitigation } = filterSettings;
 	
 	try {
 		if (typeof tabScope !== "string" || typeof format !== "string")
@@ -332,6 +339,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterSpecialUrls,
 			decodeUrls,
 			usePendingUrl,
+			formulaMitigation,
 		});
 		let processedTabs = sortTabs(data.filteredTabs, sortMode, format);
 		if (reverseMode)
@@ -351,6 +359,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			lineBreak,
 			copyEmptyOutput,
 			usePendingUrl,
+			formulaMitigation,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,

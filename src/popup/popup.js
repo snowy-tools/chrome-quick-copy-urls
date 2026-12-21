@@ -52,6 +52,7 @@ const state = {
 	lineBreak: "LF",
 	copyEmptyOutput: true,
 	usePendingUrl: false,
+	formulaMitigation: false,
 	dirty: false,
 	generatedText: "",
 	compactTextareaHeightLines: 3.0,
@@ -83,6 +84,7 @@ function syncFilterState(filterOptions = {}) {
 	state.filterDuplicateUrls = filterOptions.filterDuplicateUrls ?? state.filterDuplicateUrls;
 	state.filterSpecialUrls = filterOptions.filterSpecialUrls ?? state.filterSpecialUrls;
 	state.decodeUrls = filterOptions.decodeUrls ?? state.decodeUrls;
+	state.formulaMitigation = filterOptions.formulaMitigation === true;
 	
 	for (const name of FILTER_CHECKBOX_NAMES) {
 		const checkbox = document.querySelector(`input[name="${name}"]`);
@@ -93,6 +95,8 @@ function syncFilterState(filterOptions = {}) {
 	const decodeCheckbox = document.querySelector('input[name="decodeUrls"]');
 	if (decodeCheckbox)
 		decodeCheckbox.checked = state.decodeUrls;
+
+	updateFormulaMitigationAvailability();
 }
 
 /**
@@ -165,6 +169,9 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
+	const formulaMitigationCheckbox = document.querySelector('input[name="formulaMitigation"]');
+	if (formulaMitigationCheckbox)
+		formulaMitigationCheckbox.addEventListener("change", onFormulaMitigationChanged);
 	if (elements.lineBreakSelect)
 		elements.lineBreakSelect.addEventListener("change", onLineBreakSelectChanged);
 	if (elements.sortModeMenu) {
@@ -373,6 +380,7 @@ async function initialize() {
 	state.lineBreak = normalizeLineBreak(data.lineBreak);
 	state.copyEmptyOutput = data.copyEmptyOutput !== false;
 	state.usePendingUrl = data.usePendingUrl === true;
+	state.formulaMitigation = data.formulaMitigation === true;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -430,6 +438,7 @@ async function executeUrlCollection() {
 			reverseMode: state.reverseMode,
 			lineBreak: state.lineBreak,
 			usePendingUrl: state.usePendingUrl,
+			formulaMitigation: state.formulaMitigation,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
@@ -488,6 +497,7 @@ async function getStoredData() {
 		lineBreak: normalizeLineBreak(stored.lineBreak),
 		copyEmptyOutput: stored.copyEmptyOutput !== false,
 		usePendingUrl: stored.usePendingUrl === true,
+		formulaMitigation: stored.formulaMitigation === true,
 		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
 	};
 }
@@ -510,6 +520,7 @@ function loadStateFromAction(actionData) {
 	state.lineBreak = normalizeLineBreak(actionData.lineBreak);
 	state.copyEmptyOutput = actionData.copyEmptyOutput !== false;
 	state.usePendingUrl = actionData.usePendingUrl === true;
+	state.formulaMitigation = actionData.formulaMitigation === true;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -782,6 +793,36 @@ async function onDecodeSelectChanged(event) {
 	});
 	
 	reapplyFilterTabs(buildFormattedMessage);
+}
+
+/**
+ * 数式対策設定の選択を state と storage に保存する。
+ *
+ * @param {Event} event changeイベント。
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function onFormulaMitigationChanged(event) {
+	if (event.target.name !== "formulaMitigation")
+		return;
+	if (state.dirty)
+		return;
+
+	state.formulaMitigation = event.target.checked;
+	await chrome.storage.local.set({
+		formulaMitigation: state.formulaMitigation,
+	});
+}
+
+/**
+ * 数式対策はTSV/CSV出力でのみ選択可能にする。
+ */
+function updateFormulaMitigationAvailability() {
+	const checkbox = document.querySelector('input[name="formulaMitigation"]');
+	if (!checkbox)
+		return;
+
+	checkbox.checked = state.formulaMitigation;
+	checkbox.disabled = state.dirty || (state.format !== "tsv" && state.format !== "csv");
 }
 
 /**
@@ -1087,6 +1128,7 @@ async function onFormatSelectChanged(event) {
 		return;
 	
 	state.format = event.target.value;
+	updateFormulaMitigationAvailability();
 	
 	// 動作条件履歴を記録する
 	await chrome.storage.local.set({
@@ -1196,6 +1238,7 @@ function normalizeManualEditText(text) {
  */
 function setDirtyState(dirty) {
 	state.dirty = dirty;
+	updateFormulaMitigationAvailability();
 	
 	if (elements.compactDirtyEditNotice)
 		elements.compactDirtyEditNotice.hidden = !(dirty && state.displayMode === "compact");
