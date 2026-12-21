@@ -8,10 +8,10 @@ Use a keyboard shortcut or the toolbar button to collect tab information. The po
 
 ## Design principles
 
-1. **Pass-through by default.** The extension outputs the collected `tab.url` and `tab.title` exactly as received. It does not trim, normalize, decode, filter, deduplicate, or reorder anything unless the user turns the corresponding option on.
+1. **Pass-through by default.** The extension outputs the collected `tab.url` and `tab.title` exactly as received, except for escaping required by the selected format. It does not trim, normalize, decode, filter, deduplicate, or reorder anything unless the user turns the corresponding option on.
 2. **Processing is opt-in.** Features aimed at specific use cases (filters, decoding, duplicate removal, sorting) are options and are off by default.
-3. **Escape only to preserve structure.** The formatter escapes or quotes a character only when leaving it as is would break the selected format's structure. The goal is that a standard parser for the format (or a rendered preview) gives back the original string.
-   When the original data cannot be represented directly, an alternative representation is allowed. Redundant escaping is also allowed when needed to absorb implementation differences in software that processes the output and express the result accurately. Intentional redundant escaping is listed under [Redundant escaping](#redundant-escaping).
+3. **Escape to preserve structure and compatibility.** The formatter uses escaping or quoting when needed to preserve the selected format's structure. It may also add redundant escaping that is not required by the format's basic syntax, to improve compatibility with software that processes or displays the output. A format's limitations may prevent a parser or rendered preview from reproducing the original string exactly.
+   When the original data cannot be represented directly, an alternative representation is allowed. Intentional redundant escaping is listed under [Redundant escaping](#redundant-escaping).
 4. **Unrepresentable information is stated.** Where a format cannot represent some information, the loss is listed under [Known limitations](#known-limitations) as expected behavior.
 
 ## Features
@@ -57,20 +57,20 @@ A Quick copy is one indivisible operation: it collects tab records, applies the 
 
 Quick copy copies in the background through the offscreen document. Popup copy copies inside the popup. Both copy actions must write the same text to the clipboard after applying the configured line break (see [Line break](#line-break)).
 
-The Quick copy result is passed to the popup once when the popup appears and is not persisted. If the popup is already open in the same window, Quick copy replaces the current display, settings, result, and manual edits with the new result.
+The Quick copy result is passed to the popup once when the popup appears and is not persisted. If the popup is already open in the same window, Quick copy replaces the displayed result and manual edits. The popup shows the processing settings used to generate that result, including the effective collection scope.
 
-If a keyboard shortcut specifies a scope, that scope overrides the popup scope for the Quick copy. The toolbar button uses the scope configured on the Options page.
+Quick copy uses the saved popup processing settings. If a keyboard shortcut specifies a scope, that scope overrides the saved popup scope for that operation. The toolbar button uses the scope configured on the Options page. The effective scope is the scope used to collect records and is shown in the popup for the result.
 
 Each collection scope can be assigned a keyboard shortcut on Chrome's extension shortcuts page.
 
-The Options page can use the scope from the most recent popup setting change or scoped Quick copy. A scope specified by Quick copy is recorded when the popup is displayed.
+The Options page can use the scope from the most recent popup setting change or Quick copy. A scope specified by Quick copy is recorded as the most recent scope when the popup is displayed.
 
 ## Collection scopes
 
 | Scope             | Tabs collected                      |
 |-------------------|-------------------------------------|
 | Current tab       | The current tab only                |
-| Selected tabs     | Tabs selected in the current window |
+| Selected tabs     | Tabs selected in the current window, including the active tab if it is selected |
 | Current tab group | All tabs in the current tab group   |
 | Current window    | All tabs in the current window      |
 | All tabs          | All tabs in all windows             |
@@ -103,11 +103,31 @@ Every Copy action uses the formatted or manually edited text as the copy target 
 - With no manual edits, the copy target is the generated text.
 - With manual edits, the copy target is the text currently in the text area.
 - Immediately before writing, all CRLF, CR, and LF sequences in the copy target are replaced with the configured line break. The replacement is shared by Quick copy and Popup copy and is not applied to the text area or generated text.
-- A confirmation message reports `Copied N URLs` with no manual edits (`Copied 1 URL` for one record and `Copied 0 URLs` for none). With manual edits, it reports `Copied N lines`.
-- Manual-edit line count uses CRLF, CR, and LF as line separators. Trailing line breaks do not create another line: `a⏎b⏎` and `a⏎b` are 2 lines, empty text is 0 lines, and `⏎` is 1 line.
+- Copy confirmation messages and manual-edit line counting are defined in [Copy status and animation](#copy-status-and-animation).
 - Copying an empty output is governed by [Empty output](#empty-output).
 
-The output for zero records is defined per format in [Output Formats](#output-formats). JSON with zero records is `[]` and therefore not empty. Plain URL list with one empty URL record contains one line break and is therefore not empty.
+The output for zero records is defined per format in [Output Formats](#output-formats). Empty-output handling tests the actual copy-target string, not the record count:
+
+| State | Record count | Plain URL list result | Empty string? |
+|-------|-------------:|-----------------------|---------------|
+| No records | 0 | Empty string | Yes |
+| One record with an empty URL | 1 | One LF record terminator | No |
+| JSON with no records | 0 | `[]` followed by LF | No |
+
+Therefore, zero records are not necessarily an empty copy target, and one empty-URL record is not an empty copy target.
+
+### Empty output
+
+Before copying, the actual copy-target string is tested. If it is empty, Options controls whether to copy it:
+
+- Enabled (default):
+  - With no manual edits, copy the empty string; the confirmation is defined in [Copy status and animation](#copy-status-and-animation).
+  - With manual edits, copy the empty string; the confirmation is defined in [Copy status and animation](#copy-status-and-animation).
+- Disabled: do not write to the clipboard, show a warning in the popup status area, and leave existing clipboard contents unchanged.
+
+The warning uses text and icon/button colors with sufficient contrast over the yellow status flash. No confirmation dialog is shown.
+
+JSON output with zero records is `[]` and is not empty. Plain URL list with one empty URL record contains one line break and is not empty.
 
 # Popup behavior
 
@@ -128,6 +148,7 @@ The detail view exposes these controls:
 - URL decoding (check box)
 - Line break (LF, CRLF, or CR; default LF)
 - Formula mitigation (enabled only for TSV and CSV)
+- Settings button
 - Refresh (button)
 - Copy (button)
 - Edit-state label and Reset edits button (when manual edits are present)
@@ -142,6 +163,18 @@ The compact view contains only the message area, Settings button, view-switch bu
 
 The popup is in a manual-edit state when the text area's value differs from the generated text after normalizing CRLF, CR, and LF in both values to LF. Restoring the text to the generated text clears the state.
 
+Only line-ending sequences are normalized for this comparison. Whitespace is not trimmed, and no other character transformations are applied:
+
+```text
+Generated: A\r\nB
+Edited:    A\nB
+Result:    Not in manual-edit state
+
+Generated: A\nB
+Edited:    A \nB
+Result:    In manual-edit state
+```
+
 While manual edits are present, controls that generate text from records are locked: collection scope, output format, sort mode, reverse order, Blank URL filter, Special URL filter, Duplicate URL filter and its sub-option, URL decoding, formula mitigation, and Refresh.
 
 The Copy button, line-break selection, view-switch button, and Reset edits button remain available. The label and reset action behave the same in compact and detailed views.
@@ -150,9 +183,34 @@ Reset edits replaces the text area with the most recently generated text and unl
 
 A Quick copy always discards manual edits and replaces them with the new result. Manual edits cannot be safely converted back into URL and title records, so settings changes must not discard them; instead, the controls are locked and a Reset edits action is provided. This avoids interruption by a confirmation dialog.
 
+While manual editing is active, the message area shows the text area's line count (see [Copy status and animation](#copy-status-and-animation)).
+
+### Copy status and animation
+
+The message area is updated when an action changes output or copies text:
+
+| Previous action                              | Message                                                                                                                   |
+|----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Quick copy that copied                       | `Copied N records` (`Copied 0 records` for empty output; `Copied 1 record` for one record)                               |
+| Quick copy where empty output was not copied | Warning                                                                                                                   |
+| Setting change that regenerates output       | `Formatted N records` (`Formatted 1 record` for one record)                                                               |
+| Refresh                                      | `Formatted N records` (`Formatted 1 record` for one record)                                                               |
+| Popup copy without manual edits              | `Copied N records` (`Copied 0 records` for empty output; `Copied 1 record` for one record)                               |
+| Popup copy with manual edits                 | `Copied N lines` (`Copied 0 lines` for empty text; `Copied 1 line` for one line)                                          |
+| Popup copy where empty output was not copied | Warning                                                                                                                   |
+| Manual editing                               | Show a message with the current line count, distinct from `Copied N lines`; update on each input without the yellow flash |
+| Reset edits                                  | `Formatted N records` (`Formatted 1 record` for one record); manual-editing status is cleared                             |
+| Line-break setting change                    | Output and text area remain unchanged; no copy is performed                                                               |
+
+Manual-edit line count uses CRLF, CR, and LF as line separators. Trailing line breaks do not create another line: `a⏎b⏎` and `a⏎b` are 2 lines, empty text is 0 lines, and `⏎` is 1 line.
+
+The status background flashes yellow and fades to transparent over several seconds after operations that generate output and copy operations, except for manual-edit input updates. It is not a persistent badge or notification.
+
+When manual editing ends by restoring the generated text or using Reset edits, the message returns to `Formatted N records` (`Formatted 1 record` for one record).
+
 # URL Processing
 
-This section describes how tab URLs are collected, filtered, decoded, compared, and ordered. Decoding is a readability aid, not a URL security check.
+This section describes how tab URLs are collected, filtered, decoded, compared, and ordered. Decoding improves readability by decoding selected percent-encoded characters while keeping URL delimiters and other potentially significant characters encoded. It is not a URL security check.
 
 > **Note:** In the Chrome versions tested, `tab.title` and `tab.url` did not contain control characters or special whitespace, presumably because Chrome normalizes them internally. This is not guaranteed by the extension API, so the handling described here is kept as a safeguard.
 
@@ -188,13 +246,15 @@ When enabled, the filter removes records whose URL is an empty string or consist
 
 When enabled, the filter removes records for which a scheme other than `http:` or `https:` can be determined.
 
+Examples include `chrome://...`, `chrome-extension://...`, `file://...`, `about:...`, and `javascript:...`. These are examples, not an exhaustive list; any determinable scheme other than `http:` or `https:` is excluded.
+
 The scheme is judged by parsing the URL with the browser's `URL` constructor. If parsing fails, no scheme can be determined and the record is kept. This is an exceptional fallback and is not expected for normal Chrome tab URLs.
 
 An empty URL also cannot be parsed and is not removed by this filter. Blank URL filtering and Special URL filtering are independent: enable both if empty URLs should be removed.
 
 ## URL decoding
 
-Decoding is applied to the URL string as a whole, including its path, query, and fragment. It works on the string alone and does not depend on whether the URL can be parsed. It improves readability without intentionally changing URL structure. A literal `+` is never treated as a space.
+Decoding is applied to the URL string as a whole, including its path, query, and fragment. It works on the string alone and does not depend on whether the URL can be parsed. It improves readability by decoding selected percent-encoded characters while keeping URL delimiters and other potentially significant characters encoded. A literal `+` is never treated as a space.
 
 Only complete, valid UTF-8 percent-encoded sequences are considered:
 
@@ -228,7 +288,7 @@ This forward-only rule keeps the malformed portion unchanged instead of reinterp
 
 ## Duplicate comparison
 
-When enabled, the first record for each comparison key is kept, and later records with the same key are removed, regardless of their titles. The comparison key is derived from the URL string that will be output (after optional decoding). The key is used only for comparison and is never output; the kept record keeps its original text.
+When enabled, the first record for each comparison key is kept, and later records with the same key are removed, regardless of their titles. The comparison key is derived from the URL string that will be output (after optional decoding). The comparison key is used only for comparison and is never output. The first record is retained, and its URL is output according to the normal URL-processing rules: after optional decoding, with no additional normalization.
 
 The comparison key is exact by default. Two URLs are duplicates only if their strings are identical, including scheme/host case and hexadecimal-digit case in percent-encoded bytes. `%2f` and `%2F` are therefore different URLs. [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986) treats them as equivalent, but some servers and signed URLs distinguish them, so the default does not merge them.
 
@@ -258,7 +318,26 @@ Sorting compares the URL strings that will be output (after optional decoding). 
   - In any other case, compare the two characters by UTF-16 code unit, as in Standard. A string that is a prefix of the other comes first.
   - The comparison is locale-independent and case-sensitive.
 
-Reverse order is applied after sorting. With `None`, it reverses the original collection order.
+Reverse order is applied after sorting. It reverses the entire resulting list, including the relative order of records with equal URLs. With `None`, it reverses the original collection order.
+
+For example:
+
+```text
+Before sorting:
+A: https://example.com/1
+B: https://example.com/1
+C: https://example.com/2
+
+After stable sorting:
+A
+B
+C
+
+After reverse order:
+C
+B
+A
+```
 
 # Output Formats
 
@@ -311,28 +390,30 @@ Output the URL without a title. Do not escape or normalize the URL; output `tab.
 
 Quote a field if it contains a double quote (`"`), tab (`\t`), carriage return (`\r`), or line feed (`\n`). Double each double quote inside a quoted field (`""`). The tab is the field delimiter. Do not percent-encode control characters in URL fields; preserve them as field data.
 
-TSV quoting follows Excel and Google Sheets conventions.
+Quoted fields preserve embedded delimiters and line breaks as field data for quote-aware parsers. TSV quoting follows Excel and Google Sheets conventions.
 
 ### CSV
 
 Quote a field if it contains a comma (`,`), double quote (`"`), carriage return (`\r`), or line feed (`\n`). Double each double quote inside a quoted field (`""`). The comma is the field delimiter. Do not percent-encode control characters in URL fields; preserve them as field data.
 
-TSV and CSV quoting is intended for spreadsheet applications. Command-line tools such as `cut` and `awk` do not interpret quoted fields.
+Quoted fields preserve embedded delimiters and line breaks as field data for quote-aware parsers. CSV quoting is intended for spreadsheet applications. Command-line tools such as `cut` and `awk` do not interpret quoted fields.
 
 ### JSON
 
-Use standard JSON escaping for control characters (U+0000–U+001F), double quotes (`"`), and backslashes (`\`). Lone surrogate code points are escaped as `\uDXXX` and are preserved. Output a JSON array of objects whose properties appear in the order `title`, `url`, indented by two spaces. Structural line breaks use LF.
+Use standard JSON escaping for control characters (U+0000–U+001F), double quotes (`"`), and backslashes (`\`). Lone surrogate code units are escaped using their four-digit hexadecimal code unit values (e.g. `\uD800`). This escape preserves the original code unit within the JSON string. Output a JSON array of objects whose properties appear in the order `title`, `url`, indented by two spaces. Structural line breaks use LF.
 
 ### HTML links
 
 - In the double-quoted `href` attribute, escape `&`, `<`, `>`, and `"` as `&amp;`, `&lt;`, `&gt;`, and `&quot;`.
 - In link text, escape `&`, `<`, and `>` the same way.
 - In the URL, write ASCII control characters (U+0000–U+001F and U+007F) as decimal numeric character references (`&#N;`). The attribute value then decodes to the original characters.
-- In the title, write each CR and LF character as `&#13;` and `&#10;`. No other control-character preprocessing is applied to titles.
+- In the title, write each CR and LF character as `&#13;` and `&#10;`. This title-specific line-break handling does not apply the URL attribute's control-character rule. No other control-character preprocessing is applied to titles.
 
 ### Markdown links
 
-Special characters are written as decimal numeric character references (`&#N;`), not backslash escapes. Backslash escapes are not reliably supported by viewers that do not fully follow CommonMark. At least there is a Chrome extension that's observed to print backslashes in link syntax as they are, without unescaping them. Numeric character references are rendered as the original character.
+Special characters are written as decimal numeric character references (`&#N;`), not backslash escapes. Backslash escapes are not reliably supported by viewers that do not fully follow CommonMark. There is a Chrome extension Markdown viewer that is observed to display backslashes in link syntax literally, without unescaping them. Numeric character references are rendered as the original character.
+
+The generated Markdown source, the link destination interpreted by a CommonMark parser, and the result displayed or acted on by an individual viewer are separate stages. The rules below define the generated source. They do not guarantee that parsing or a particular viewer restores the original URL string, including for spaces, ASCII control characters, or entity-shaped sequences. Balanced parentheses are left in the generated destination; unmatched parentheses are represented using numeric character references.
 
 An *entity-shaped* sequence is a `&` followed by one of the following: a letter and then letters or digits and `;` (`&copy;`), `#`, decimal digits, and `;` (`&#38;`), or `#`, `x` or `X`, hexadecimal digits, and `;` (`&#x26;`). Because a viewer would turn these into a different character, the `&` that starts them is converted to `&#38;`. A `&` that is not part of an entity-shaped sequence (such as the ones in `?a=1&b=2`) is output as it is, which keeps query strings readable.
 
@@ -362,7 +443,7 @@ Examples:
 | URL   | `https://example.com/a)b`                 | `https://example.com/a&#41;b`      |
 | URL   | `https://example.com/a b`                 | `https://example.com/a&#32;b`      |
 
-The output follows [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) link syntax.
+The output is intended to follow [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) link syntax. See [Known limitations](#known-limitations) for the limits of guarantees about interpreted destinations and viewer behavior.
 
 ## Redundant escaping
 
@@ -372,45 +453,13 @@ The following escaping is intentional redundancy, added to improve compatibility
 - HTML link text: `&gt;` does not start markup, but is escaped for compatibility with viewers that handle it inconsistently.
 - Markdown link text: `&#95;` is used for every underscore, including word contexts where CommonMark would display it literally, to preserve literal underscores across viewers with differing parsing behavior.
 - Markdown link text: `&#62;` and `&#126;` are not required by CommonMark link syntax, but are used for compatibility with viewers that treat `>` or `~` specially.
+- Markdown link destinations: `&#60;` is required only when `<` is the first character of a destination; escaping later `<` characters and all `>` characters is redundant in CommonMark and is retained for compatibility with viewers that handle them inconsistently.
 
 ## Formula mitigation
 
-For TSV and CSV output only, an optional formula-mitigation setting prepends a single quote to fields that begin with formula-like characters. The setting is off by default and is not a transformation of the stored title or URL.
+For TSV and CSV output only, an optional formula-mitigation setting is a Boolean on/off option. It is off by default and is not a transformation of the stored title or URL.
 
 The exact leading characters, eligible fields, and appearance in paste targets are TBD and will be decided after investigation. The option is intended to reduce formula interpretation in spreadsheet applications. It does not make the stored data recoverable after formatting, because the added character cannot be distinguished from original data.
-
-## Empty output
-
-Before copying, the actual copy-target string is tested. If it is empty, Options controls whether to copy it:
-
-- With no manual edits: copy the empty string and show `Copied 0 URLs`.
-- With manual edits: copy the empty string and show `Copied 0 lines`.
-- Disabled: do not write to the clipboard, show a warning in the popup status area, and leave existing clipboard contents unchanged.
-
-The warning uses text and icon/button colors with sufficient contrast over the yellow status flash. No confirmation dialog is shown.
-
-Manual editing uses the same test on the text currently in the text area. If the manually edited text is empty and copying empty output is enabled, the message is `Copied 0 lines`. JSON output with zero records is `[]` and is not empty. Plain URL list with one empty URL record contains one line break and is not empty.
-
-## Copy status and animation
-
-The message area is updated when an action changes output or copies text:
-
-| Previous action                              | Message                                                                                              |
-|----------------------------------------------|------------------------------------------------------------------------------------------------------|
-| Quick copy that copied                       | `Copied N URLs`                                                                                      |
-| Quick copy where empty output was not copied | Warning                                                                                              |
-| Setting change that regenerates output       | `Formatted N URLs`                                                                                   |
-| Refresh                                      | `Formatted N URLs`                                                                                   |
-| Popup copy without manual edits              | `Copied N URLs`                                                                                      |
-| Popup copy with manual edits                 | `Copied N lines`                                                                                     |
-| Popup copy where empty output was not copied | Warning                                                                                              |
-| Manual editing                               | Show a message with the current line count, distinct from `Copied N lines`; update on each input without the yellow flash |
-| Reset edits                                  | `Formatted N URLs`; manual-editing status is cleared                                                  |
-| Line-break setting change                    | Output and text area remain unchanged; no copy is performed                                          |
-
-The status background flashes yellow and fades to transparent over several seconds after output-changing operations and copy operations. It is not a persistent badge or notification.
-
-While manual editing is active, the message area shows the text area's line count without flashing. When manual editing ends by restoring the generated text or using Reset edits, the message returns to `Formatted N URLs`.
 
 # Known limitations
 
@@ -429,13 +478,13 @@ The following information cannot be represented, or is changed, in some situatio
 - **HTML / Markdown:** The NUL character (U+0000) written as `&#0;` is interpreted by HTML and CommonMark as U+FFFD, so it cannot be represented.
 - **HTML / Markdown:** A line break in a title is output as a character reference. Rendered output shows it as ordinary whitespace, while the underlying text keeps the line break.
 - **Markdown:** An empty title produces a link with no visible text in the rendered preview.
-- **Markdown:** Viewers that do not follow CommonMark may display some constructs differently.
+- **Markdown:** The generated Markdown source does not guarantee that a CommonMark parser or an individual viewer will restore or act on the original URL string. Viewers that do not follow CommonMark may display some constructs differently.
 - **TSV / CSV:** Quoted fields are interpreted only by quote-aware parsers. A title beginning with `=`, `+`, `-`, or `@` can be evaluated as a formula when the output is pasted into a spreadsheet application. The extension does not alter titles unless Formula mitigation is enabled.
 - **Formula mitigation:** Added leading quote characters cannot be distinguished from original data.
 - **Empty output:** JSON with zero records is `[]`, and Plain URL list with one empty URL record contains a line break, so neither is considered empty.
 - **Decoding:** ZWNJ, ZWJ, and CJK ideographic variation selectors remain percent-encoded unless they are part of a complete RGI Emoji sequence.
 - **Decoding:** Decoding right-to-left text such as Hebrew or Arabic can change its apparent visual ordering across the URL.
-- **Clipboard:** Text is written to the clipboard as UTF-8, so lone surrogate code points are replaced with U+FFFD. JSON output is not affected, because it escapes them.
+- **Clipboard:** Text is written to the clipboard as UTF-8, so lone surrogate code units are replaced with U+FFFD. JSON output is not affected, because it escapes them as `\uXXXX`.
 
 **Line breaks**
 
@@ -446,13 +495,13 @@ The following information cannot be represented, or is changed, in some situatio
 
 # Settings and data storage
 
-This section describes the settings on the Options page and the popup settings stored in Chrome storage.
+This section describes the settings available on the Options page and in the popup.
 
 The Options page sets the collection scope used by the toolbar button, compact text area height, whether to copy empty output, and whether to use `pendingUrl` as a fallback. Popup settings are separate and are remembered automatically.
 
 The toolbar scope option can use a specific scope or the scope used by the most recent popup setting change or scoped Quick copy. A scope specified by Quick copy is recorded when the popup is displayed.
 
-Popup settings are remembered automatically and stored locally in Chrome storage:
+Popup settings and Options are stored locally in Chrome storage:
 
 | Area    | Item                            | Key                          | Type                                  | Default         |
 |---------|---------------------------------|------------------------------|---------------------------------------|-----------------|
@@ -467,7 +516,7 @@ Popup settings are remembered automatically and stored locally in Chrome storage
 | Action  | Sort mode                       | `sortMode`                   | `"none" \| "alphabetic" \| "natural"` | `"none"`        |
 | Action  | Reverse order                   | `reverseMode`                | boolean                               | `false`         |
 | Action  | Line break                      | `lineBreak`                  | `"LF" \| "CRLF" \| "CR"`              | `"LF"`          |
-| Action  | Formula mitigation              | `formulaMitigation`          | disabled or mitigation mode           | disabled        |
+| Action  | Formula mitigation              | `formulaMitigation`          | boolean                               | `false`         |
 | Options | Toolbar collection scope        | `actionButtonTabScope`       | scope string or `"last"`              | `"highlighted"` |
 | Options | Compact text area height        | `compactTextareaHeightLines` | finite number, 1 through 20           | `3.0`           |
 | Options | Copy empty output               | `copyEmptyOutput`            | boolean                               | `true`          |
@@ -506,8 +555,22 @@ It requests no host permissions and never reads page contents. It does not send 
 
 These items are non-normative:
 
+### Clipboard features
+
 - Add MIME clipboard data for HTML output, with `text/html` alongside `text/plain`.
+
+### Accessibility
+
 - Add `aria-live` status announcements and `prefers-reduced-motion` support.
+
+### Localization
+
 - Consider localization and message IDs.
+
+### UI
+
 - Consider UI copy finalization.
+
+### Output format
+
 - Consider TSV backslash escaping as an alternative selectable quoting mode.
