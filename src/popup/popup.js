@@ -101,7 +101,7 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
-	lineBreakSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	lineBreakSelect: /** @type {HTMLSelectElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -133,7 +133,7 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
-	elements.lineBreakSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("lineBreakSelect");
+	elements.lineBreakSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("lineBreakSelect");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -374,6 +374,8 @@ async function initialize() {
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
+	if (elements.lineBreakSelect)
+		elements.lineBreakSelect.value = state.lineBreak;
 	setDirtyState(false);
 	updateSortModeUi();
 	updateReverseModeUi();
@@ -519,9 +521,8 @@ function loadStateFromAction(actionData) {
 	if (formatRadio)
 		formatRadio.checked = true;
 
-	const lineBreakRadio = document.querySelector(`input[name="lineBreak"][value="${state.lineBreak}"]`);
-	if (lineBreakRadio)
-		lineBreakRadio.checked = true;
+	if (elements.lineBreakSelect)
+		elements.lineBreakSelect.value = state.lineBreak;
 	
 	updateUrlList(actionData);
 	showStatus(actionData);
@@ -779,7 +780,7 @@ async function onDecodeSelectChanged(event) {
  * @returns {Promise<void>} 更新完了時に解決する Promise。
  */
 async function onLineBreakSelectChanged(event) {
-	if (event.target.name !== "lineBreak")
+	if (event.target !== elements.lineBreakSelect)
 		return;
 
 	state.lineBreak = normalizeLineBreak(event.target.value);

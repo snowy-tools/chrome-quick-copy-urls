@@ -86,12 +86,13 @@
 							<label><input type="checkbox" name="decodeUrls"> Decode URLs</label>
 							<button id="decodeUrlHintButton" class="hint-button" type="button" aria-label="About Decode URLs" aria-describedby="decodeUrlHint" aria-expanded="false">?</button>
 						</div>
-					</fieldset>
-					<fieldset id="lineBreakSelect">
-						<legend>Line break</legend>
-						<label><input type="radio" name="lineBreak" value="LF" checked> LF</label>
-						<label><input type="radio" name="lineBreak" value="CRLF"> CRLF</label>
-						<label><input type="radio" name="lineBreak" value="CR"> CR</label>
+						<label for="lineBreakSelect">Line break
+							<select id="lineBreakSelect" name="lineBreak">
+								<option value="LF">LF (\n)</option>
+								<option value="CRLF">CRLF (\r\n)</option>
+								<option value="CR">CR (\n)</option>
+							</select>
+						</label>
 					</fieldset>
 				</div>
 			</div>
