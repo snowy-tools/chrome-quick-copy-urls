@@ -382,6 +382,8 @@ Every record is followed by LF during generation. JSON structural line breaks al
 
 Immediately before clipboard output, every CRLF, CR, or LF in the copy target is replaced with the configured line break. This applies to structural line breaks and data-derived line breaks alike. CRLF is recognized as one line break, then individual CR and LF sequences are recognized. The equivalent regular expression is `/\r\n|\r|\n/g`.
 
+The configured line break describes the text supplied to the browser clipboard API. On Windows, Chromium's Blink [`SystemClipboard::WritePlainText`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/clipboard/system_clipboard.cc) calls [`NormalizeLineEndingsToCrLf`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/wtf/text/line_ending.cc) before writing plain text. This converts lone LF and CR to CRLF while leaving existing CRLF unchanged. The direct Clipboard API probe confirmed that Chrome on Windows stores CRLF in `CF_UNICODETEXT` for all three inputs. This is Chromium's Windows clipboard behavior, not evidence that Windows rewrites arbitrary clipboard data.
+
 ### Output for zero records
 
 Zero records are formatted by the same logic as any other number of records:
