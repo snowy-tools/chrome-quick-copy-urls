@@ -40,7 +40,7 @@ const state = {
 	filteredTabs: [],
 	tabScope: "highlighted",
 	format: "url",
-	displayMode: "compact",
+	displayMode: "detail",
 	tabId: null,
 	blankCount: 0,
 	filterBlankUrls: true,
@@ -460,7 +460,7 @@ async function getStoredData() {
 	const stored = await chrome.storage.local.get(null);
 	
 	return {
-		displayMode: stored.displayMode ?? "compact",
+		displayMode: stored.displayMode ?? "detail",
 		format: stored.format ?? "url",
 		tabScope: stored.tabScope ?? stored.collectRange ?? "highlighted",
 		filterBlankUrls: stored.filterBlankUrls ?? true,
