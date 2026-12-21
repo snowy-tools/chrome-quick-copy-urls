@@ -47,6 +47,18 @@ test("normalizeAndFilterTabs excludes blank and special URLs", () => {
 	);
 });
 
+test("blank URL filter defaults to disabled", () => {
+	const tabs = [
+		{ title: "Blank", url: "" },
+		{ title: "Web", url: "https://example.com" },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs).map(tab => tab.title),
+		["Blank", "Web"],
+	);
+});
+
 test("pendingUrl is used only for empty or undefined tab.url", () => {
 	const tabs = [
 		{ title: "Empty", url: "", pendingUrl: "https://pending.example" },

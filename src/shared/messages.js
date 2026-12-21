@@ -48,7 +48,7 @@ export function buildBlankUrlNote(blankCount, filterBlankUrls) {
  * @param {{ blankCount?: number, filterBlankUrls?: boolean }} [blankInfo] 空文字列URLに関する情報。
  * @returns {string} 表示用メッセージ。
  */
-export function buildCollectedMessage(count, { blankCount = 0, filterBlankUrls = true } = {}) {
+export function buildCollectedMessage(count, { blankCount = 0, filterBlankUrls = false } = {}) {
 	return `Collected ${formatUrlCount(count)}.${buildBlankUrlNote(blankCount, filterBlankUrls)}`;
 }
 
@@ -60,7 +60,7 @@ export function buildCollectedMessage(count, { blankCount = 0, filterBlankUrls =
  * @param {{ blankCount?: number, filterBlankUrls?: boolean }} [blankInfo] 空文字列URLに関する情報。
  * @returns {string} 表示用メッセージ。
  */
-export function buildCopiedMessage(count, { blankCount = 0, filterBlankUrls = true } = {}) {
+export function buildCopiedMessage(count, { blankCount = 0, filterBlankUrls = false } = {}) {
 	return `Copied ${formatUrlCount(count)}.${buildBlankUrlNote(blankCount, filterBlankUrls)}`;
 }
 

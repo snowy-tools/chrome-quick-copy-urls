@@ -65,7 +65,7 @@ const actionCache = new Map();
 const DEFAULT_PREFERENCES = {
 	displayMode: "detail",
 	actionButtonTabScope: "highlighted",
-	filterBlankUrls: true,
+	filterBlankUrls: false,
 	filterDuplicateUrls: false,
 	duplicateHexCase: false,
 	filterSpecialUrls: false,
@@ -84,7 +84,7 @@ const DEFAULT_PREFERENCES = {
 const DEFAULT_LAST_CONDITION = {
 	format: "url",
 	tabScope: "highlighted",
-	filterBlankUrls: true,
+	filterBlankUrls: false,
 	filterDuplicateUrls: false,
 	duplicateHexCase: false,
 	filterSpecialUrls: false,
@@ -126,7 +126,7 @@ function normalizeCompactTextareaHeight(value) {
  */
 function normalizeFilterOptions(filterOptions = {}) {
 	return {
-		filterBlankUrls: filterOptions.filterBlankUrls ?? true,
+		filterBlankUrls: filterOptions.filterBlankUrls ?? false,
 		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? false,
 		duplicateHexCase: filterOptions.duplicateHexCase === true,
 		filterSpecialUrls: filterOptions.filterSpecialUrls ?? false,

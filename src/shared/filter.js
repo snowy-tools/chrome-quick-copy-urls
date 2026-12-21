@@ -13,7 +13,7 @@
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
 export function normalizeAndFilterTabs(tabs, options = {}) {
-	const filterBlankUrls = options.filterBlankUrls ?? true;
+	const filterBlankUrls = options.filterBlankUrls ?? false;
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? false;
 	const filterSpecialUrls = options.filterSpecialUrls ?? false;
 	const decodeUrls = options.decodeUrls ?? false;
