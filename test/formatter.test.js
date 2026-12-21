@@ -61,6 +61,23 @@ test("Markdown title escaping leaves non-structural punctuation unchanged", () =
 	);
 });
 
+test("Markdown underscore escaping is consistent in links and table cells", () => {
+	const tabs = [{ title: "Alpha_beta_Gamma", url: "https://example.com" }];
+
+	assert.equal(
+		formatUrlList(tabs, "markdown-link"),
+		"[Alpha&#95;beta&#95;Gamma](https://example.com)\n",
+	);
+	assert.equal(
+		formatUrlList(tabs, "markdown-list"),
+		"- [Alpha&#95;beta&#95;Gamma](https://example.com)\n",
+	);
+	assert.equal(
+		formatUrlList(tabs, "markdown-table"),
+		"| title | url |\n| --- | --- |\n| Alpha&#95;beta&#95;Gamma | https://example.com |\n",
+	);
+});
+
 test("HTML formats escape HTML-sensitive title and URL characters", () => {
 	const tabs = [{
 		title: `Alpha & <Beta> "Gamma" 'Delta'`,
