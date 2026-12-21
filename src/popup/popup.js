@@ -12,6 +12,7 @@ import {
 	buildFormattedMessage,
 	buildCopiedMessage,
 	buildCopiedLinesMessage,
+	buildEditedLinesMessage,
 	buildCollectedSummaryText,
 } from "../shared/messages.js";
 
@@ -583,6 +584,20 @@ function showStatus(status) {
 		clearStatusLabels();
 		elements.statusLabel.textContent = buildCollectedSummaryText(count);
 	}
+}
+
+/**
+ * ステータスメッセージを黄色のフラッシュなしで表示する。
+ *
+ * @param {{ ok?: boolean, message?: string } | undefined} status 表示するステータス情報。
+ */
+function showStatusQuiet(status) {
+	if (!elements.statusLabel)
+		return;
+
+	elements.statusLabel.textContent = status?.message ?? "";
+	elements.statusLabel.className = `status ${status?.ok ? "ok" : "error"}`;
+	elements.statusLabel.classList.remove("flash");
 }
 
 /**
@@ -1230,6 +1245,18 @@ function onUrlListChanged() {
 
 	const dirty = normalizeManualEditText(elements.urlList.value) !== normalizeManualEditText(state.generatedText);
 	setDirtyState(dirty);
+
+	if (dirty) {
+		showStatusQuiet({
+			ok: true,
+			message: buildEditedLinesMessage(countTextLines(elements.urlList.value)),
+		});
+	} else {
+		showStatusQuiet({
+			ok: true,
+			message: buildFormattedMessage(state.filteredTabs.length),
+		});
+	}
 }
 
 /**

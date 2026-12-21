@@ -76,6 +76,17 @@ export function buildCopiedLinesMessage(count) {
 }
 
 /**
+ * 手動編集中のテキスト行数を表示するメッセージを生成する。
+ *
+ * @param {number} count テキストの行数。
+ * @returns {string} 例: "1 line", "3 lines"。
+ */
+export function buildEditedLinesMessage(count) {
+	const noun = `line${count === 1 ? "" : "s"}`;
+	return `${count} ${noun}`;
+}
+
+/**
  * フィルタ再適用時の表示用メッセージを生成する。
  *
  * @param {number} count フィルタ後の件数。

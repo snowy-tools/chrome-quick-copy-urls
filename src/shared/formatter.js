@@ -213,10 +213,10 @@ export function countTextLines(text) {
 	const value = String(text ?? "");
 	if (!value)
 		return 0;
-	
+
 	const content = value.replace(/(?:\r\n|\r|\n)+$/, "");
 	if (!content)
-		return 0;
+		return /^[\r\n]+$/.test(value) ? 1 : 0;
 	
 	return content.split(/\r\n|\r|\n/).length;
 }

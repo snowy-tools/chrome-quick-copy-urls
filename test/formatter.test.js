@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
-import { buildCopiedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
+import { buildCopiedLinesMessage, buildEditedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
 test("CSV and TSV escape delimiters and quotes", () => {
 	const tabs = [
@@ -203,7 +203,12 @@ test("edited text uses line count in copy status", () => {
 	assert.equal(countTextLines(""), 0);
 	assert.equal(countTextLines("Alpha\n"), 1);
 	assert.equal(countTextLines("Alpha\n\nBeta\n"), 3);
+	assert.equal(countTextLines("\n"), 1);
+	assert.equal(countTextLines("\r\n"), 1);
+	assert.equal(countTextLines("\r"), 1);
+	assert.equal(countTextLines("Alpha\r\nBeta\rGamma\n"), 3);
 	assert.equal(buildCopiedLinesMessage(countTextLines("")), "Copied 0 lines.");
 	assert.equal(buildCopiedLinesMessage(1), "Copied 1 line.");
 	assert.equal(buildCopiedLinesMessage(3), "Copied 3 lines.");
+	assert.equal(buildEditedLinesMessage(countTextLines("\n")), "1 line");
 });
