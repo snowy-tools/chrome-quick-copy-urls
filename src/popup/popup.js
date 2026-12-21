@@ -4,7 +4,7 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { countFormattedRecords, countTextLines, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
@@ -50,6 +50,7 @@ const state = {
 	sortMode: "none",
 	reverseMode: false,
 	lineBreak: "LF",
+	copyEmptyOutput: true,
 	dirty: false,
 	compactTextareaHeightLines: 3.0,
 };
@@ -368,6 +369,7 @@ async function initialize() {
 	state.sortMode = normalizeSortMode(data.sortMode);
 	state.reverseMode = data.reverseMode === true;
 	state.lineBreak = normalizeLineBreak(data.lineBreak);
+	state.copyEmptyOutput = data.copyEmptyOutput !== false;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -477,6 +479,7 @@ async function getStoredData() {
 		sortMode: normalizeSortMode(stored.sortMode),
 		reverseMode: stored.reverseMode === true,
 		lineBreak: normalizeLineBreak(stored.lineBreak),
+		copyEmptyOutput: stored.copyEmptyOutput !== false,
 		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
 	};
 }
@@ -497,6 +500,7 @@ function loadStateFromAction(actionData) {
 		state.sortMode = normalizeSortMode(actionData.sortMode);
 	state.reverseMode = actionData.reverseMode === true;
 	state.lineBreak = normalizeLineBreak(actionData.lineBreak);
+	state.copyEmptyOutput = actionData.copyEmptyOutput !== false;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -671,11 +675,13 @@ async function onCopyButtonClicked() {
 	const itemCount = state.dirty
 		? countTextLines(text)
 		: countFormattedRecords(text, state.format);
+	const settings = await chrome.storage.local.get("copyEmptyOutput");
+	const copyEmptyOutput = settings.copyEmptyOutput !== false;
 	
-	if (!text && !state.dirty) {
+	if (isEmptyCopyTarget(text) && !copyEmptyOutput) {
 		showStatus({
 			ok: false,
-			message: "No URLs to copy.",
+			message: "Empty output was not copied.",
 		});
 		return;
 	}

@@ -109,6 +109,16 @@ export function replaceLineBreaks(text, lineBreak) {
 }
 
 /**
+ * コピー対象文字列が空出力か判定する。
+ *
+ * @param {unknown} text コピー対象文字列。
+ * @returns {boolean} 文字列が空の場合 true。
+ */
+export function isEmptyCopyTarget(text) {
+	return typeof text === "string" ? text.length === 0 : String(text ?? "").length === 0;
+}
+
+/**
  * @param {TabLike[]} tabs タブ一覧。
  * @param {string} format 出力形式。
  * @returns {string} 生成した文字列。

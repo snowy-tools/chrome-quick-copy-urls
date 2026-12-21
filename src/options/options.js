@@ -5,6 +5,7 @@
 
 let tabScopeSelect = null;
 let compactTextareaHeightInput = null;
+let copyEmptyOutputInput = null;
 
 /**
  * 画面ロード時に現在の設定値を読み込み、UIへ復元する。
@@ -12,10 +13,12 @@ let compactTextareaHeightInput = null;
 document.addEventListener("DOMContentLoaded", async () => {
 	tabScopeSelect = document.getElementById("actionButtonTabScope");
 	compactTextareaHeightInput = document.getElementById("compactTextareaHeightLines");
+	copyEmptyOutputInput = document.getElementById("copyEmptyOutput");
 	const settings = await chrome.storage.local.get([
 		"actionButtonTabScope",
 		"actionButtonCollectRange",
 		"compactTextareaHeightLines",
+		"copyEmptyOutput",
 	]);
 	
 	if (tabScopeSelect)
@@ -24,6 +27,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 			?? "highlighted";
 	if (compactTextareaHeightInput)
 		compactTextareaHeightInput.value = String(settings.compactTextareaHeightLines ?? 3.0);
+	if (copyEmptyOutputInput)
+		copyEmptyOutputInput.checked = settings.copyEmptyOutput !== false;
 	
 	// DOM が利用可能になったタイミングでイベントリスナを登録する
 	tabScopeSelect?.addEventListener("change", async (event) => {
@@ -45,6 +50,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 		target.value = String(heightLines);
 		await chrome.storage.local.set({
 			compactTextareaHeightLines: heightLines,
+		});
+	});
+
+	copyEmptyOutputInput?.addEventListener("change", async (event) => {
+		await chrome.storage.local.set({
+			copyEmptyOutput: event.target.checked,
 		});
 	});
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countFormattedRecords, countTextLines, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../src/shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
 import { buildCopiedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
@@ -88,6 +88,12 @@ test("line breaks normalize only at clipboard output", () => {
 	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CRLF"), "Alpha\r\nBeta\r\nGamma\r\nDelta");
 	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CR"), "Alpha\rBeta\rGamma\rDelta");
 	assert.equal(replaceLineBreaks("Alpha\r\nBeta", "LF"), "Alpha\nBeta");
+});
+
+test("empty copy target uses actual target string", () => {
+	assert.equal(isEmptyCopyTarget(""), true);
+	assert.equal(isEmptyCopyTarget("[]\n"), false);
+	assert.equal(isEmptyCopyTarget("\n"), false);
 });
 
 test("unsupported format falls back to one URL per line", () => {

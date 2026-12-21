@@ -4,7 +4,7 @@
  * 複数のウィンドウやタブで並行して動作できるよう、操作履歴は操作対象のタブIDごとに管理する。
  */
 
-import { countFormattedRecords, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
+import { countFormattedRecords, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
@@ -71,6 +71,7 @@ const DEFAULT_PREFERENCES = {
 	sortMode: "none",
 	reverseMode: false,
 	lineBreak: "LF",
+	copyEmptyOutput: true,
 };
 
 /**
@@ -86,6 +87,7 @@ const DEFAULT_LAST_CONDITION = {
 	sortMode: "none",
 	reverseMode: false,
 	lineBreak: "LF",
+	copyEmptyOutput: true,
 };
 
 /**
@@ -126,6 +128,7 @@ async function initializeStorageDefaults() {
 	await chrome.storage.local.set({
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
 		lineBreak: normalizeLineBreak(current.lineBreak),
+		copyEmptyOutput: current.copyEmptyOutput !== false,
 		actionButtonTabScope: current.actionButtonTabScope
 			?? current.actionButtonCollectRange
 			?? DEFAULT_PREFERENCES.actionButtonTabScope,
@@ -174,6 +177,7 @@ async function onActionClicked(tab) {
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
 		normalizeLineBreak(data.lineBreak),
+		data.copyEmptyOutput !== false,
 	);
 	await openPopup();
 }
@@ -193,7 +197,10 @@ async function onCommand(command, tab) {
 		return;
 	
 	// 前回の履歴データを取得・引き継ぐ
-	const data = await chrome.storage.local.get(DEFAULT_LAST_CONDITION);
+	const data = await chrome.storage.local.get({
+		...DEFAULT_LAST_CONDITION,
+		copyEmptyOutput: true,
+	});
 	const filterOptions = normalizeFilterOptions(data);
 	
 	// コマンド実行時の対象タブIDを特定する
@@ -218,6 +225,7 @@ async function onCommand(command, tab) {
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
 		normalizeLineBreak(data.lineBreak),
+		data.copyEmptyOutput !== false,
 	);
 	await openPopup();
 }
@@ -258,6 +266,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
 		normalizeLineBreak(message.lineBreak),
+		message.copyEmptyOutput !== false,
 	).then(sendResponse, (error) => {
 		sendResponse({
 			ok: false,
@@ -285,7 +294,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false, lineBreak = "LF") {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false, lineBreak = "LF", copyEmptyOutput = true) {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
@@ -334,6 +343,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			sortMode,
 			reverseMode,
 			lineBreak,
+			copyEmptyOutput,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
@@ -343,16 +353,23 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		};
 		
 		if (copy) {
-			// コピーを実行する
-			const copyResult = await copyToClipboard(replaceLineBreaks(text, lineBreak));
-			
-			isSuccess = copyResult.ok;
-			message = isSuccess
-				? buildCopiedMessage(countFormattedRecords(text, format), { blankCount: data.blankCount, filterBlankUrls })
-				: (copyResult.error || "Copy failed.");
-			
-			actionState.ok = isSuccess;
-			actionState.message = message;
+			if (isEmptyCopyTarget(text) && !copyEmptyOutput) {
+				isSuccess = false;
+				message = "Empty output was not copied.";
+				actionState.ok = false;
+				actionState.message = message;
+			} else {
+				// コピーを実行する
+				const copyResult = await copyToClipboard(replaceLineBreaks(text, lineBreak));
+				
+				isSuccess = copyResult.ok;
+				message = isSuccess
+					? buildCopiedMessage(countFormattedRecords(text, format), { blankCount: data.blankCount, filterBlankUrls })
+					: (copyResult.error || "Copy failed.");
+				
+				actionState.ok = isSuccess;
+				actionState.message = message;
+			}
 		} else {
 			message = buildCollectedMessage(data.filteredTabs.length, { blankCount: data.blankCount, filterBlankUrls });
 			actionState.message = message;
