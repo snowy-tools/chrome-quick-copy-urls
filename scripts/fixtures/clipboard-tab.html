@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Clipboard verification fixture</title>
+</head>
+<body>
+	<main>
+		<h1>Clipboard verification fixture</h1>
+		<p id="fixtureDescription"></p>
+		<section id="clipboardApiProbe" hidden>
+			<h2>Direct Clipboard API probe</h2>
+			<p>This test uses Chrome's Clipboard API directly and does not use the extension or DevTools.</p>
+			<ol>
+				<li>Wait for the terminal to show the line-break setting being tested.</li>
+				<li>Click the matching button below and wait for its success message.</li>
+				<li>Press Alt+Tab to return to the terminal, then press Enter.</li>
+			</ol>
+			<button type="button" data-line-break="LF">Write LF (A\nB)</button>
+			<button type="button" data-line-break="CRLF">Write CRLF (A\r\nB)</button>
+			<button type="button" data-line-break="CR">Write CR (A\rB)</button>
+			<p id="clipboardApiProbeStatus" role="status"></p>
+		</section>
+	</main>
+	<script>
+		const fixture = new URLSearchParams(window.location.search).get("fixture");
+
+		if (fixture === "alpha") {
+			document.title = 'Alpha, "Beta"';
+			document.getElementById("fixtureDescription").textContent =
+				"Title: Alpha, \"Beta\"";
+		} else if (fixture === "line-break") {
+			document.title = "Line break";
+			document.getElementById("fixtureDescription").textContent =
+				"Title: Line break";
+		} else if (fixture === "clipboard-api") {
+			document.title = "Clipboard API probe";
+			document.getElementById("fixtureDescription").textContent =
+				"Use the buttons below to test Chrome's Clipboard API directly.";
+			document.getElementById("clipboardApiProbe").hidden = false;
+
+			const probeText = {
+				LF: "A\nB",
+				CRLF: "A\r\nB",
+				CR: "A\rB",
+			};
+			const status = document.getElementById("clipboardApiProbeStatus");
+
+			for (const button of document.querySelectorAll("[data-line-break]")) {
+				button.addEventListener("click", async () => {
+					const lineBreak = button.dataset.lineBreak;
+					try {
+						await navigator.clipboard.writeText(probeText[lineBreak]);
+						status.textContent =
+							`Clipboard API write succeeded (${lineBreak}): ${JSON.stringify(probeText[lineBreak])}`;
+					} catch (error) {
+						status.textContent =
+							`Clipboard API write failed (${lineBreak}): ${error.message}`;
+					}
+				});
+			}
+		} else {
+			document.title = "Unknown clipboard verification fixture";
+			document.getElementById("fixtureDescription").textContent =
+				"Set fixture=alpha, fixture=line-break, or fixture=clipboard-api.";
+		}
+	</script>
+</body>
+</html>
