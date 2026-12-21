@@ -576,6 +576,7 @@ function reapplyFilterTabs(statusMessageBuilder = buildFilteredMessage) {
 		filterDuplicateUrls: state.filterDuplicateUrls,
 		filterSpecialUrls: state.filterSpecialUrls,
 		decodeUrls: state.decodeUrls,
+		preserveUrls: state.format === "url",
 	});
 	
 	state.filteredTabs = filteredTabs;

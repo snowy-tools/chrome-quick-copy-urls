@@ -63,6 +63,21 @@ test("duplicate detection ignores scheme and host case only", () => {
 	assert.deepEqual(filtered.map(tab => tab.title), ["First", "Second", "Path case"]);
 });
 
+test("plain URL pass-through preserves whitespace and control characters", () => {
+	const tabs = [
+		{ title: "Control", url: " https://example.com/a\u0001b\r\n " },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: false,
+			decodeUrls: true,
+			preserveUrls: true,
+		}),
+		[{ id: null, title: "Control", url: " https://example.com/a\u0001b\r\n " }],
+	);
+});
+
 test("duplicate detection uses decoded URL values when decoding is enabled", () => {
 	const tabs = [
 		{ title: "Encoded", url: "https://example.com/a%20b" },

@@ -97,6 +97,11 @@ test("unsupported format falls back to one URL per line", () => {
 	);
 });
 
+test("plain URL list passes URLs and control characters through unchanged", () => {
+	const url = " https://example.com/a\u0001b\r\n ";
+	assert.equal(formatUrlList([{ title: "Ignored", url }], "url"), `${url}\n`);
+});
+
 test("tab titles pass control characters to existing output formatters", () => {
 	const tabs = [{ title: "Alpha\tBeta\r\nGamma", url: "https://example.com" }];
 

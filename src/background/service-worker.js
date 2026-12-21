@@ -459,12 +459,13 @@ async function collectTabs(tabScope, targetTabId, filterOptions = {}) {
 		filterDuplicateUrls,
 		filterSpecialUrls,
 		decodeUrls,
+		preserveUrls: format === "url",
 	});
 	
 	const collectedTabs = tabs.map((tab) => ({
 		id: tab.id ?? null,
 		title: tab.title ?? "",
-		url: typeof tab.url === "string" ? tab.url.trim() : "",
+		url: typeof tab.url === "string" ? tab.url : "",
 	}));
 	
 	// フィルタ設定によらず、収集範囲内に空文字列URLが何件あったかを数える

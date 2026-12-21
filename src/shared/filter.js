@@ -9,7 +9,7 @@
  * 収集されたタブ一覧から、空白URL除去や重複除去、特殊URL除外を適用した一覧を返す。
  *
  * @param {Array<{id?: number | null, title?: string, url?: string}>} tabs タブ一覧。
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean }} [options] 除去オプション。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean, preserveUrls?: boolean }} [options] 除去オプション。
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
 const URL_WITH_AUTHORITY_PATTERN = /^([a-z][a-z\d+.-]*:)(\/\/)([^/?#]*)/i;
@@ -20,6 +20,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? false;
 	const filterSpecialUrls = options.filterSpecialUrls ?? false;
 	const decodeUrls = options.decodeUrls ?? false;
+	const preserveUrls = options.preserveUrls ?? false;
 	const seenUrls = new Set();
 	
 	return tabs.reduce((result, tab) => {
@@ -52,7 +53,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		result.push({
 			id: tab.id ?? null,
 			title: tab.title ?? "",
-			url: normalizedUrl,
+			url: preserveUrls ? rawUrl : normalizedUrl,
 		});
 		
 		return result;
