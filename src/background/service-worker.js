@@ -72,6 +72,7 @@ const DEFAULT_PREFERENCES = {
 	reverseMode: false,
 	lineBreak: "LF",
 	copyEmptyOutput: true,
+	usePendingUrl: false,
 };
 
 /**
@@ -112,6 +113,7 @@ function normalizeFilterOptions(filterOptions = {}) {
 		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? false,
 		filterSpecialUrls: filterOptions.filterSpecialUrls ?? false,
 		decodeUrls: filterOptions.decodeUrls ?? false,
+		usePendingUrl: filterOptions.usePendingUrl === true,
 	};
 }
 
@@ -129,6 +131,7 @@ async function initializeStorageDefaults() {
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
 		lineBreak: normalizeLineBreak(current.lineBreak),
 		copyEmptyOutput: current.copyEmptyOutput !== false,
+		usePendingUrl: current.usePendingUrl === true,
 		actionButtonTabScope: current.actionButtonTabScope
 			?? current.actionButtonCollectRange
 			?? DEFAULT_PREFERENCES.actionButtonTabScope,
@@ -200,6 +203,7 @@ async function onCommand(command, tab) {
 	const data = await chrome.storage.local.get({
 		...DEFAULT_LAST_CONDITION,
 		copyEmptyOutput: true,
+		usePendingUrl: false,
 	});
 	const filterOptions = normalizeFilterOptions(data);
 	
@@ -262,6 +266,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 			filterDuplicateUrls: message.filterDuplicateUrls,
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
+			usePendingUrl: message.usePendingUrl,
 		},
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
@@ -301,7 +306,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	sortMode = normalizeSortMode(sortMode);
 	lineBreak = normalizeLineBreak(lineBreak);
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
+	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl } = filterSettings;
 	
 	try {
 		if (typeof tabScope !== "string" || typeof format !== "string")
@@ -326,6 +331,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			filterDuplicateUrls,
 			filterSpecialUrls,
 			decodeUrls,
+			usePendingUrl,
 		});
 		let processedTabs = sortTabs(data.filteredTabs, sortMode, format);
 		if (reverseMode)
@@ -344,6 +350,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			reverseMode,
 			lineBreak,
 			copyEmptyOutput,
+			usePendingUrl,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
@@ -388,6 +395,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			blankCount: data.blankCount,
 			sortMode,
 			reverseMode,
+			usePendingUrl,
 			text,
 			id: actionState.id,
 		};
@@ -408,7 +416,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
  */
 async function collectTabs(tabScope, targetTabId, format, filterOptions = {}) {
 	const normalizedScope = tabScope === "same-group" ? "group" : tabScope;
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = normalizeFilterOptions(filterOptions);
+	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl } = normalizeFilterOptions(filterOptions);
 	let tabs;
 	let targetTab = null;
 	
@@ -478,13 +486,21 @@ async function collectTabs(tabScope, targetTabId, format, filterOptions = {}) {
 		filterSpecialUrls,
 		decodeUrls,
 		preserveUrls: format === "url",
+		usePendingUrl,
 	});
 	
-	const collectedTabs = tabs.map((tab) => ({
-		id: tab.id ?? null,
-		title: tab.title ?? "",
-		url: typeof tab.url === "string" ? tab.url : "",
-	}));
+	const collectedTabs = tabs.map((tab) => {
+		const tabUrl = typeof tab.url === "string" ? tab.url : "";
+		const url = usePendingUrl && tabUrl === ""
+			? (typeof tab.pendingUrl === "string" ? tab.pendingUrl : "")
+			: tabUrl;
+
+		return {
+			id: tab.id ?? null,
+			title: tab.title ?? "",
+			url,
+		};
+	});
 	
 	// フィルタ設定によらず、収集範囲内に空文字列URLが何件あったかを数える
 	const blankCount = collectedTabs.filter((tab) => tab.url === "").length;

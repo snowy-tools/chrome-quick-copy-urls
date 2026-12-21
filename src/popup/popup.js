@@ -51,6 +51,7 @@ const state = {
 	reverseMode: false,
 	lineBreak: "LF",
 	copyEmptyOutput: true,
+	usePendingUrl: false,
 	dirty: false,
 	compactTextareaHeightLines: 3.0,
 };
@@ -370,6 +371,7 @@ async function initialize() {
 	state.reverseMode = data.reverseMode === true;
 	state.lineBreak = normalizeLineBreak(data.lineBreak);
 	state.copyEmptyOutput = data.copyEmptyOutput !== false;
+	state.usePendingUrl = data.usePendingUrl === true;
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -426,6 +428,7 @@ async function executeUrlCollection() {
 			sortMode: state.sortMode,
 			reverseMode: state.reverseMode,
 			lineBreak: state.lineBreak,
+			usePendingUrl: state.usePendingUrl,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
@@ -482,6 +485,7 @@ async function getStoredData() {
 		reverseMode: stored.reverseMode === true,
 		lineBreak: normalizeLineBreak(stored.lineBreak),
 		copyEmptyOutput: stored.copyEmptyOutput !== false,
+		usePendingUrl: stored.usePendingUrl === true,
 		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
 	};
 }
@@ -503,6 +507,7 @@ function loadStateFromAction(actionData) {
 	state.reverseMode = actionData.reverseMode === true;
 	state.lineBreak = normalizeLineBreak(actionData.lineBreak);
 	state.copyEmptyOutput = actionData.copyEmptyOutput !== false;
+	state.usePendingUrl = actionData.usePendingUrl === true;
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -582,6 +587,7 @@ function reapplyFilterTabs(statusMessageBuilder = buildFilteredMessage) {
 		filterSpecialUrls: state.filterSpecialUrls,
 		decodeUrls: state.decodeUrls,
 		preserveUrls: state.format === "url",
+		usePendingUrl: state.usePendingUrl,
 	});
 	
 	state.filteredTabs = filteredTabs;

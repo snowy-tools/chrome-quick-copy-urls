@@ -47,6 +47,32 @@ test("normalizeAndFilterTabs excludes blank and special URLs", () => {
 	);
 });
 
+test("pendingUrl is used only for empty or undefined tab.url", () => {
+	const tabs = [
+		{ title: "Empty", url: "", pendingUrl: "https://pending.example" },
+		{ title: "Undefined", pendingUrl: "https://fallback.example" },
+		{ title: "Space", url: " ", pendingUrl: "https://ignored.example" },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: false,
+			usePendingUrl: true,
+			preserveUrls: true,
+		}).map(tab => tab.url),
+		["https://pending.example", "https://fallback.example", " "],
+	);
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: false,
+			usePendingUrl: false,
+			preserveUrls: true,
+		}).map(tab => tab.url),
+		["", "", " "],
+	);
+});
+
 test("duplicate detection ignores scheme and host case only", () => {
 	const tabs = [
 		{ title: "First", url: "HTTPS://EXAMPLE.COM/A%2Fb" },
