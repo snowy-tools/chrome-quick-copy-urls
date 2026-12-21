@@ -548,7 +548,6 @@ It requests no host permissions and never reads page contents. It does not send 
 # Implementation notes
 
 - The popup HTML initially sets `displayMode` to compact and later restores the stored user-facing view mode. This prevents the fully expanded UI from flashing briefly while stored settings are being loaded.
-- Current implementation differences (non-normative): the popup fallback for an unset `displayMode` is compact rather than the specified detail default, and `filterBlankUrls` defaults to enabled rather than disabled. The specification's defaults are authoritative. `compactTextareaHeightLines` belongs to Options.
 - Quick copy results are temporarily cached in a `Map` keyed by target tab ID. The cache is not stored in `storage` and is cleared when the Service Worker restarts or the target tab closes.
 
 # Future considerations
