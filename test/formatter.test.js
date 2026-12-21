@@ -33,7 +33,18 @@ test("Markdown and HTML formats provide fallback titles", () => {
 	const tabs = [{ title: "", url: "https://example.com" }];
 
 	assert.equal(formatUrlList(tabs, "markdown-link"), "[Untitled](https://example.com)\n");
+	assert.equal(formatUrlList(tabs, "markdown-list"), "- [Untitled](https://example.com)\n");
+	assert.equal(formatUrlList(tabs, "markdown-table"), "| title | url |\n| --- | --- |\n| Untitled | https://example.com |\n");
 	assert.equal(formatUrlList(tabs, "html-link"), '<a href="https://example.com">Untitled</a>\n');
+	assert.equal(formatUrlList(tabs, "html-list"), "<ul>\n\t<li><a href=\"https://example.com\">Untitled</a></li>\n</ul>\n");
+});
+
+test("additional Markdown and HTML formats define zero-record output", () => {
+	assert.equal(formatUrlList([], "markdown-link"), "");
+	assert.equal(formatUrlList([], "markdown-list"), "");
+	assert.equal(formatUrlList([], "markdown-table"), "| title | url |\n| --- | --- |\n");
+	assert.equal(formatUrlList([], "html-link"), "");
+	assert.equal(formatUrlList([], "html-list"), "<ul>\n</ul>\n");
 });
 
 test("Markdown formats escape title and URL special characters", () => {

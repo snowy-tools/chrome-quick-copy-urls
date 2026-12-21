@@ -19,7 +19,7 @@ Use a keyboard shortcut or the toolbar button to collect tab information. The po
 - Quick collection and copying with a keyboard shortcut or the toolbar button.
 - Collection scopes for the current tab, selected tabs, the current tab group, the current window, or all open tabs.
 - Live output preview when the collection scope, output format, or another processing option is changed.
-- Plain URL list, TSV, CSV, JSON, Markdown links, and HTML links output formats.
+- Plain URL list, TSV, CSV, JSON, Markdown link/list/table, and HTML link/list output formats.
 - Optional blank URL, special URL, and duplicate URL filtering.
 - Optional percent-encoded character decoding.
 - Standard and natural URL sorting, plus reverse order.
@@ -354,7 +354,25 @@ This section describes record separators and format-specific escaping. Escaping 
 | `csv`           | `title,url` per record, no header row                 |
 | `json`          | A JSON array of objects with `title` and `url` fields |
 | `html-link`     | `<a href="url">title</a>` per record                  |
-| `markdown-link` | `- [title](url)` per record                           |
+| `html-list`     | `<li><a href="url">title</a></li>` per list item      |
+| `markdown-link` | `[title](url)` per record                              |
+| `markdown-list` | `- [title](url)` per record                            |
+| `markdown-table`| `| title | url |` per record after the header          |
+
+For `html-link`, `html-list`, `markdown-link`, `markdown-list`, and `markdown-table`, an empty title is replaced by `Untitled`. The replacement is applied only to the generated output title and does not modify the stored tab title.
+
+Example for an empty title:
+
+```text
+tab title: ""
+url: "https://example.com"
+
+markdown-link: [Untitled](https://example.com)
+html-link: <a href="https://example.com">Untitled</a>
+markdown-list: - [Untitled](https://example.com)
+markdown-table: | Untitled | https://example.com |
+html-list: <li><a href="https://example.com">Untitled</a></li>
+```
 
 ### Line break
 
@@ -368,7 +386,9 @@ Immediately before clipboard output, every CRLF, CR, or LF in the copy target is
 
 Zero records are formatted by the same logic as any other number of records:
 
-- `url`, `tsv`, `csv`, `html-link`, `markdown-link`: an empty string, because no record means no record terminator.
+- `url`, `tsv`, `csv`, `html-link`, `markdown-link`, `markdown-list`: an empty string, because no record means no record terminator.
+- `markdown-table`: the header and separator lines.
+- `html-list`: `<ul>` and `</ul>` with an LF structural break.
 - `json`: `[]` followed by LF.
 
 ### Line breaks in data
