@@ -321,7 +321,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		let message = null;
 		
 		// URLリストを収集し、テキストに変換
-		const data = await collectTabs(normalizedScope, targetTabId, {
+		const data = await collectTabs(normalizedScope, targetTabId, format, {
 			filterBlankUrls,
 			filterDuplicateUrls,
 			filterSpecialUrls,
@@ -402,10 +402,11 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
  *
  * @param {"current" | "highlighted" | "window" | "group" | "all"} tabScope タブ収集範囲。
  * @param {number|null} targetTabId 基準とするタブID。
+ * @param {string} format 出力フォーマット。
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ filteredTabs: CollectedTab[], collectedTabs: CollectedTab[] }>} 正規化済みのタブ一覧。
  */
-async function collectTabs(tabScope, targetTabId, filterOptions = {}) {
+async function collectTabs(tabScope, targetTabId, format, filterOptions = {}) {
 	const normalizedScope = tabScope === "same-group" ? "group" : tabScope;
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = normalizeFilterOptions(filterOptions);
 	let tabs;
