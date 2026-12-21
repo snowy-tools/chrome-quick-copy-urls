@@ -53,6 +53,7 @@ const state = {
 	copyEmptyOutput: true,
 	usePendingUrl: false,
 	dirty: false,
+	generatedText: "",
 	compactTextareaHeightLines: 3.0,
 };
 
@@ -441,6 +442,7 @@ async function executeUrlCollection() {
 		
 		if (elements.urlList)
 			elements.urlList.value = response?.text ?? "";
+		state.generatedText = response?.text ?? "";
 		setDirtyState(false);
 		
 		if (response?.ok) {
@@ -514,6 +516,7 @@ function loadStateFromAction(actionData) {
 		? actionData.collectedTabs
 		: (Array.isArray(actionData.filteredTabs) ? actionData.filteredTabs : []);
 	state.blankCount = actionData.blankCount ?? 0;
+	state.generatedText = actionData.text ?? "";
 	setDirtyState(false);
 	updateSortModeUi();
 	updateReverseModeUi();
@@ -613,6 +616,7 @@ function renderProcessedTabs(tabs) {
 	if (elements.urlList)
 		elements.urlList.value = formatUrlList(processedTabs, state.format);
 	
+	state.generatedText = elements.urlList?.value ?? "";
 	setDirtyState(false);
 }
 
@@ -626,6 +630,7 @@ function updateUrlList(data) {
 		return;
 	
 	elements.urlList.value = data?.text ?? "";
+	state.generatedText = data?.text ?? "";
 }
 
 /**
@@ -1167,7 +1172,21 @@ function updateReverseModeUi() {
  * textareaの表示テキストが編集されたことを記録する。
  */
 function onUrlListChanged() {
-	setDirtyState(true);
+	if (!elements.urlList)
+		return;
+
+	const dirty = normalizeManualEditText(elements.urlList.value) !== normalizeManualEditText(state.generatedText);
+	setDirtyState(dirty);
+}
+
+/**
+ * 手動編集と生成テキストの差分比較に使用する改行をLFへ正規化する。
+ *
+ * @param {string} text 比較対象のテキスト。
+ * @returns {string} LF正規化済みテキスト。
+ */
+function normalizeManualEditText(text) {
+	return String(text ?? "").replace(/\r\n|\r|\n/g, "\n");
 }
 
 /**
@@ -1189,8 +1208,9 @@ function setDirtyState(dirty) {
 		elements.filterSelect.disabled = dirty;
 	if (elements.formatSelect)
 		elements.formatSelect.disabled = dirty;
-	if (elements.decodeSelect)
-		elements.decodeSelect.disabled = dirty;
+	const decodeCheckbox = document.querySelector('input[name="decodeUrls"]');
+	if (decodeCheckbox)
+		decodeCheckbox.disabled = dirty;
 	if (elements.sortMenuButton)
 		elements.sortMenuButton.disabled = dirty;
 	if (elements.reverseButton)
