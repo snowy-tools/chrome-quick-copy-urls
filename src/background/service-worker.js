@@ -54,6 +54,7 @@ import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js
 /**
  * メモリ上で各タブの処理結果を一時的に保持するキャッシュ。
  * ポップアップが情報を要求した際に最新の状態を返すために使用する。
+ * Service Workerが再起動するとMapの内容は失われ、storageには保存しない。
  * @type {Map<number, PersistedAction>}
  */
 const actionCache = new Map();
