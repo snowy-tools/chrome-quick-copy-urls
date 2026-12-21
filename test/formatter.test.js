@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countFormattedRecords, countTextLines, formatUrlList } from "../src/shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
 import { buildCopiedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
@@ -80,6 +80,14 @@ test("Markdown table escapes cell delimiters and line breaks", () => {
 		formatUrlList(tabs, "markdown-table"),
 		"| title | url |\n| --- | --- |\n| Alpha\\|Beta<br>Gamma | https://example.com/row |\n",
 	);
+});
+
+test("line breaks normalize only at clipboard output", () => {
+	assert.equal(normalizeLineBreak("CRLF"), "CRLF");
+	assert.equal(normalizeLineBreak("invalid"), "LF");
+	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CRLF"), "Alpha\r\nBeta\r\nGamma\r\nDelta");
+	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CR"), "Alpha\rBeta\rGamma\rDelta");
+	assert.equal(replaceLineBreaks("Alpha\r\nBeta", "LF"), "Alpha\nBeta");
 });
 
 test("unsupported format falls back to one URL per line", () => {

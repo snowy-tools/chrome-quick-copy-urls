@@ -4,7 +4,7 @@
  * 複数のウィンドウやタブで並行して動作できるよう、操作履歴は操作対象のタブIDごとに管理する。
  */
 
-import { countFormattedRecords, formatUrlList } from "../shared/formatter.js";
+import { countFormattedRecords, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
@@ -70,6 +70,7 @@ const DEFAULT_PREFERENCES = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
+	lineBreak: "LF",
 };
 
 /**
@@ -84,6 +85,7 @@ const DEFAULT_LAST_CONDITION = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
+	lineBreak: "LF",
 };
 
 /**
@@ -123,6 +125,7 @@ async function initializeStorageDefaults() {
 	
 	await chrome.storage.local.set({
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
+		lineBreak: normalizeLineBreak(current.lineBreak),
 		actionButtonTabScope: current.actionButtonTabScope
 			?? current.actionButtonCollectRange
 			?? DEFAULT_PREFERENCES.actionButtonTabScope,
@@ -170,6 +173,7 @@ async function onActionClicked(tab) {
 		filterOptions,
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
+		normalizeLineBreak(data.lineBreak),
 	);
 	await openPopup();
 }
@@ -213,6 +217,7 @@ async function onCommand(command, tab) {
 		filterOptions,
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
+		normalizeLineBreak(data.lineBreak),
 	);
 	await openPopup();
 }
@@ -252,6 +257,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 		},
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
+		normalizeLineBreak(message.lineBreak),
 	).then(sendResponse, (error) => {
 		sendResponse({
 			ok: false,
@@ -279,12 +285,13 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false) {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false, lineBreak = "LF") {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	sortMode = normalizeSortMode(sortMode);
+	lineBreak = normalizeLineBreak(lineBreak);
 	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls } = filterSettings;
 	
 	try {
@@ -298,6 +305,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			...filterSettings,
 			sortMode,
 			reverseMode,
+			lineBreak,
 		});
 		
 		let isSuccess = true;
@@ -325,6 +333,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			decodeUrls,
 			sortMode,
 			reverseMode,
+			lineBreak,
 			filteredTabs: data.filteredTabs,
 			collectedTabs: data.collectedTabs,
 			blankCount: data.blankCount,
@@ -335,7 +344,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		
 		if (copy) {
 			// コピーを実行する
-			const copyResult = await copyToClipboard(text);
+			const copyResult = await copyToClipboard(replaceLineBreaks(text, lineBreak));
 			
 			isSuccess = copyResult.ok;
 			message = isSuccess

@@ -4,7 +4,7 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { countFormattedRecords, countTextLines, formatUrlList } from "../shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
@@ -49,6 +49,7 @@ const state = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
+	lineBreak: "LF",
 	dirty: false,
 	compactTextareaHeightLines: 3.0,
 };
@@ -99,6 +100,7 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
+	lineBreakSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -130,6 +132,7 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
+	elements.lineBreakSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("lineBreakSelect");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -159,6 +162,8 @@ function bindDomElements() {
 		elements.filterSelect.addEventListener("change", onFilterSelectChanged);
 	if (elements.decodeSelect)
 		elements.decodeSelect.addEventListener("change", onDecodeSelectChanged);
+	if (elements.lineBreakSelect)
+		elements.lineBreakSelect.addEventListener("change", onLineBreakSelectChanged);
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
 		elements.sortModeMenu.addEventListener("focusout", onSortModeMenuFocusOut);
@@ -362,6 +367,7 @@ async function initialize() {
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
 	state.sortMode = normalizeSortMode(data.sortMode);
 	state.reverseMode = data.reverseMode === true;
+	state.lineBreak = normalizeLineBreak(data.lineBreak);
 	syncFilterState(data);
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
@@ -415,6 +421,7 @@ async function executeUrlCollection() {
 			decodeUrls: state.decodeUrls,
 			sortMode: state.sortMode,
 			reverseMode: state.reverseMode,
+			lineBreak: state.lineBreak,
 		});
 		
 		state.filteredTabs = response?.filteredTabs ?? [];
@@ -469,6 +476,7 @@ async function getStoredData() {
 		decodeUrls: stored.decodeUrls ?? false,
 		sortMode: normalizeSortMode(stored.sortMode),
 		reverseMode: stored.reverseMode === true,
+		lineBreak: normalizeLineBreak(stored.lineBreak),
 		compactTextareaHeightLines: stored.compactTextareaHeightLines ?? 3.0,
 	};
 }
@@ -488,6 +496,7 @@ function loadStateFromAction(actionData) {
 	if (Object.prototype.hasOwnProperty.call(actionData, "sortMode"))
 		state.sortMode = normalizeSortMode(actionData.sortMode);
 	state.reverseMode = actionData.reverseMode === true;
+	state.lineBreak = normalizeLineBreak(actionData.lineBreak);
 	syncFilterState(actionData);
 	state.filteredTabs = actionData.filteredTabs ?? [];
 	state.collectedTabs = Array.isArray(actionData.collectedTabs)
@@ -505,6 +514,10 @@ function loadStateFromAction(actionData) {
 	const formatRadio = document.querySelector(`input[name="format"][value="${state.format}"]`);
 	if (formatRadio)
 		formatRadio.checked = true;
+
+	const lineBreakRadio = document.querySelector(`input[name="lineBreak"][value="${state.lineBreak}"]`);
+	if (lineBreakRadio)
+		lineBreakRadio.checked = true;
 	
 	updateUrlList(actionData);
 	showStatus(actionData);
@@ -667,7 +680,7 @@ async function onCopyButtonClicked() {
 	}
 	
 	try {
-		await navigator.clipboard.writeText(text);
+		await navigator.clipboard.writeText(replaceLineBreaks(text, state.lineBreak));
 		showStatus({
 			ok: true,
 			message: state.dirty
@@ -750,6 +763,22 @@ async function onDecodeSelectChanged(event) {
 	});
 	
 	reapplyFilterTabs(buildFormattedMessage);
+}
+
+/**
+ * 改行コード設定の選択を state と storage に保存する。
+ *
+ * @param {Event} event changeイベント。
+ * @returns {Promise<void>} 更新完了時に解決する Promise。
+ */
+async function onLineBreakSelectChanged(event) {
+	if (event.target.name !== "lineBreak")
+		return;
+
+	state.lineBreak = normalizeLineBreak(event.target.value);
+	await chrome.storage.local.set({
+		lineBreak: state.lineBreak,
+	});
 }
 
 /**

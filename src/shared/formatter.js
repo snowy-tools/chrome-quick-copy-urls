@@ -84,6 +84,31 @@ const FORMATTERS = {
 const DELIMITED_CELL_ESCAPE_PATTERN = /["\r\n]/;
 
 /**
+ * 改行コード設定を正規化する。
+ *
+ * @param {unknown} lineBreak 保存値。
+ * @returns {"LF"|"CRLF"|"CR"} 正規化済みの改行コード設定。
+ */
+export function normalizeLineBreak(lineBreak) {
+	return lineBreak === "CRLF" || lineBreak === "CR" ? lineBreak : "LF";
+}
+
+/**
+ * コピー対象文字列の改行を指定された形式へ統一する。
+ *
+ * @param {string} text コピー対象文字列。
+ * @param {unknown} lineBreak 改行コード設定。
+ * @returns {string} 正規化後の文字列。
+ */
+export function replaceLineBreaks(text, lineBreak) {
+	const separator = normalizeLineBreak(lineBreak) === "CRLF"
+		? "\r\n"
+		: normalizeLineBreak(lineBreak) === "CR" ? "\r" : "\n";
+
+	return String(text ?? "").replace(/\r\n|\r|\n/g, separator);
+}
+
+/**
  * @param {TabLike[]} tabs タブ一覧。
  * @param {string} format 出力形式。
  * @returns {string} 生成した文字列。
