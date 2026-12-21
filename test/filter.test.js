@@ -73,11 +73,13 @@ test("pendingUrl is used only for empty or undefined tab.url", () => {
 	);
 });
 
-test("duplicate detection ignores scheme and host case only", () => {
+test("duplicate detection uses exact URL keys and includes empty URLs", () => {
 	const tabs = [
 		{ title: "First", url: "HTTPS://EXAMPLE.COM/A%2Fb" },
 		{ title: "Second", url: "https://example.com/a%2fb" },
 		{ title: "Path case", url: "https://example.com/A%2fb" },
+		{ title: "Empty 1", url: "" },
+		{ title: "Empty 2", url: "" },
 	];
 
 	const filtered = normalizeAndFilterTabs(tabs, {
@@ -86,7 +88,23 @@ test("duplicate detection ignores scheme and host case only", () => {
 		filterDuplicateUrls: true,
 	});
 
-	assert.deepEqual(filtered.map(tab => tab.title), ["First", "Second", "Path case"]);
+	assert.deepEqual(filtered.map(tab => tab.title), ["First", "Second", "Path case", "Empty 1"]);
+});
+
+test("duplicate hex digit case option ignores percent-encoded hex letter case", () => {
+	const tabs = [
+		{ title: "Upper", url: "https://example.com/a%2Fb" },
+		{ title: "Lower", url: "https://example.com/a%2fb" },
+	];
+
+	const filtered = normalizeAndFilterTabs(tabs, {
+		filterBlankUrls: false,
+		filterDuplicateUrls: true,
+		duplicateHexCase: true,
+		preserveUrls: true,
+	});
+
+	assert.deepEqual(filtered.map(tab => tab.title), ["Upper"]);
 });
 
 test("plain URL pass-through preserves whitespace and control characters", () => {

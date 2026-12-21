@@ -9,12 +9,9 @@
  * 収集されたタブ一覧から、空白URL除去や重複除去、特殊URL除外を適用した一覧を返す。
  *
  * @param {Array<{id?: number | null, title?: string, url?: string}>} tabs タブ一覧。
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean, preserveUrls?: boolean, usePendingUrl?: boolean }} [options] 除去オプション。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean, preserveUrls?: boolean, usePendingUrl?: boolean, duplicateHexCase?: boolean }} [options] 除去オプション。
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
-const URL_WITH_AUTHORITY_PATTERN = /^([a-z][a-z\d+.-]*:)(\/\/)([^/?#]*)/i;
-const URL_SCHEME_PATTERN = /^([a-z][a-z\d+.-]*:)/i;
-
 export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterBlankUrls = options.filterBlankUrls ?? true;
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? false;
@@ -22,6 +19,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 	const decodeUrls = options.decodeUrls ?? false;
 	const preserveUrls = options.preserveUrls ?? false;
 	const usePendingUrl = options.usePendingUrl ?? false;
+	const duplicateHexCase = options.duplicateHexCase === true;
 	const seenUrls = new Set();
 	
 	return tabs.reduce((result, tab) => {
@@ -45,9 +43,12 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 			? safeDecodeUrl(normalizeUrl(trimmedUrl) ?? trimmedUrl)
 			: (normalizeUrl(trimmedUrl) ?? trimmedUrl);
 		
-		// 重複URLの判定（空文字列でない場合のみ重複判定を実施）
-		if (filterDuplicateUrls && normalizedUrl.length > 0) {
-			const key = normalizeUrlForComparison(normalizedUrl);
+		// 完全一致を基本にし、空URLも重複比較に含める。
+		if (filterDuplicateUrls) {
+			const comparisonUrl = preserveUrls ? rawUrl : normalizedUrl;
+			const key = duplicateHexCase
+				? normalizeDuplicateHexCase(comparisonUrl)
+				: comparisonUrl;
 			
 			if (seenUrls.has(key))
 				return result;
@@ -65,31 +66,8 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 	}, []);
 }
 
-function normalizeUrlForComparison(value) {
-	const url = String(value ?? "");
-	const match = url.match(URL_WITH_AUTHORITY_PATTERN);
-
-	if (!match)
-		return url.replace(URL_SCHEME_PATTERN, scheme => scheme.toLowerCase());
-
-	const [, scheme, separator, authority] = match;
-	const userInfoEnd = authority.lastIndexOf("@");
-	const userInfo = userInfoEnd === -1 ? "" : authority.slice(0, userInfoEnd + 1);
-	const hostPort = authority.slice(userInfoEnd + 1);
-	let normalizedHostPort = hostPort;
-
-	if (hostPort.startsWith("[")) {
-		const hostEnd = hostPort.indexOf("]");
-
-		if (hostEnd !== -1)
-			normalizedHostPort = `${hostPort.slice(0, hostEnd + 1).toLowerCase()}${hostPort.slice(hostEnd + 1)}`;
-	} else {
-		const portStart = hostPort.lastIndexOf(":");
-		const hostEnd = portStart === -1 ? hostPort.length : portStart;
-		normalizedHostPort = `${hostPort.slice(0, hostEnd).toLowerCase()}${hostPort.slice(hostEnd)}`;
-	}
-
-	return `${scheme.toLowerCase()}${separator}${userInfo}${normalizedHostPort}${url.slice(match[0].length)}`;
+function normalizeDuplicateHexCase(value) {
+	return String(value ?? "").replace(/%([0-9a-f]{2})/gi, (match, hex) => `%${hex.toUpperCase()}`);
 }
 
 const SPECIAL_URL_PATTERN = /^(about:|chrome:\/\/|chrome-extension:\/\/|devtools:\/\/|edge:\/\/|javascript:|data:|file:|mailto:|tel:|ftp:|ws:|wss:|blob:)/i;

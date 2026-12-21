@@ -45,6 +45,7 @@ const state = {
 	blankCount: 0,
 	filterBlankUrls: true,
 	filterDuplicateUrls: false,
+	duplicateHexCase: false,
 	filterSpecialUrls: false,
 	decodeUrls: false,
 	sortMode: "none",
@@ -62,6 +63,7 @@ const FILTER_CHECKBOX_NAMES = [
 	"filterBlankUrls",
 	"filterDuplicateUrls",
 	"filterSpecialUrls",
+	"duplicateHexCase",
 ];
 
 /**
@@ -84,6 +86,7 @@ function syncFilterState(filterOptions = {}) {
 	state.filterDuplicateUrls = filterOptions.filterDuplicateUrls ?? state.filterDuplicateUrls;
 	state.filterSpecialUrls = filterOptions.filterSpecialUrls ?? state.filterSpecialUrls;
 	state.decodeUrls = filterOptions.decodeUrls ?? state.decodeUrls;
+	state.duplicateHexCase = filterOptions.duplicateHexCase === true;
 	state.formulaMitigation = filterOptions.formulaMitigation === true;
 	
 	for (const name of FILTER_CHECKBOX_NAMES) {
@@ -95,6 +98,10 @@ function syncFilterState(filterOptions = {}) {
 	const decodeCheckbox = document.querySelector('input[name="decodeUrls"]');
 	if (decodeCheckbox)
 		decodeCheckbox.checked = state.decodeUrls;
+
+	const duplicateHexCaseCheckbox = document.querySelector('input[name="duplicateHexCase"]');
+	if (duplicateHexCaseCheckbox)
+		duplicateHexCaseCheckbox.checked = state.duplicateHexCase;
 
 	updateFormulaMitigationAvailability();
 }
@@ -432,6 +439,7 @@ async function executeUrlCollection() {
 			tabId: state.tabId,
 			filterBlankUrls: state.filterBlankUrls,
 			filterDuplicateUrls: state.filterDuplicateUrls,
+			duplicateHexCase: state.duplicateHexCase,
 			filterSpecialUrls: state.filterSpecialUrls,
 			decodeUrls: state.decodeUrls,
 			sortMode: state.sortMode,
@@ -490,6 +498,7 @@ async function getStoredData() {
 		tabScope: stored.tabScope ?? stored.collectRange ?? "highlighted",
 		filterBlankUrls: stored.filterBlankUrls ?? true,
 		filterDuplicateUrls: stored.filterDuplicateUrls ?? false,
+		duplicateHexCase: stored.duplicateHexCase === true,
 		filterSpecialUrls: stored.filterSpecialUrls ?? false,
 		decodeUrls: stored.decodeUrls ?? false,
 		sortMode: normalizeSortMode(stored.sortMode),
@@ -514,6 +523,7 @@ async function getStoredData() {
 function loadStateFromAction(actionData) {
 	state.format = actionData.format ?? state.format;
 	state.tabScope = actionData.tabScope ?? state.tabScope;
+	state.duplicateHexCase = actionData.duplicateHexCase === true;
 	if (Object.prototype.hasOwnProperty.call(actionData, "sortMode"))
 		state.sortMode = normalizeSortMode(actionData.sortMode);
 	state.reverseMode = actionData.reverseMode === true;
@@ -598,6 +608,7 @@ function reapplyFilterTabs(statusMessageBuilder = buildFilteredMessage) {
 	const filteredTabs = normalizeAndFilterTabs(baseTabs, {
 		filterBlankUrls: state.filterBlankUrls,
 		filterDuplicateUrls: state.filterDuplicateUrls,
+		duplicateHexCase: state.duplicateHexCase,
 		filterSpecialUrls: state.filterSpecialUrls,
 		decodeUrls: state.decodeUrls,
 		preserveUrls: state.format === "url",

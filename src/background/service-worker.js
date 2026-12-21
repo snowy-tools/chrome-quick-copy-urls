@@ -66,6 +66,7 @@ const DEFAULT_PREFERENCES = {
 	actionButtonTabScope: "highlighted",
 	filterBlankUrls: true,
 	filterDuplicateUrls: false,
+	duplicateHexCase: false,
 	filterSpecialUrls: false,
 	decodeUrls: false,
 	sortMode: "none",
@@ -114,6 +115,7 @@ function normalizeFilterOptions(filterOptions = {}) {
 	return {
 		filterBlankUrls: filterOptions.filterBlankUrls ?? true,
 		filterDuplicateUrls: filterOptions.filterDuplicateUrls ?? false,
+		duplicateHexCase: filterOptions.duplicateHexCase === true,
 		filterSpecialUrls: filterOptions.filterSpecialUrls ?? false,
 		decodeUrls: filterOptions.decodeUrls ?? false,
 		usePendingUrl: filterOptions.usePendingUrl === true,
@@ -134,6 +136,7 @@ async function initializeStorageDefaults() {
 	await chrome.storage.local.set({
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
 		lineBreak: normalizeLineBreak(current.lineBreak),
+		duplicateHexCase: current.duplicateHexCase === true,
 		copyEmptyOutput: current.copyEmptyOutput !== false,
 		usePendingUrl: current.usePendingUrl === true,
 		formulaMitigation: current.formulaMitigation === true,
@@ -270,6 +273,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 		{
 			filterBlankUrls: message.filterBlankUrls,
 			filterDuplicateUrls: message.filterDuplicateUrls,
+			duplicateHexCase: message.duplicateHexCase,
 			filterSpecialUrls: message.filterSpecialUrls,
 			decodeUrls: message.decodeUrls,
 			usePendingUrl: message.usePendingUrl,
@@ -313,7 +317,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	sortMode = normalizeSortMode(sortMode);
 	lineBreak = normalizeLineBreak(lineBreak);
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl, formulaMitigation } = filterSettings;
+	const { filterBlankUrls, filterDuplicateUrls, duplicateHexCase, filterSpecialUrls, decodeUrls, usePendingUrl, formulaMitigation } = filterSettings;
 	
 	try {
 		if (typeof tabScope !== "string" || typeof format !== "string")
@@ -336,6 +340,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		const data = await collectTabs(normalizedScope, targetTabId, format, {
 			filterBlankUrls,
 			filterDuplicateUrls,
+			duplicateHexCase,
 			filterSpecialUrls,
 			decodeUrls,
 			usePendingUrl,
@@ -352,6 +357,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			format,
 			filterBlankUrls,
 			filterDuplicateUrls,
+			duplicateHexCase,
 			filterSpecialUrls,
 			decodeUrls,
 			sortMode,
@@ -425,7 +431,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
  */
 async function collectTabs(tabScope, targetTabId, format, filterOptions = {}) {
 	const normalizedScope = tabScope === "same-group" ? "group" : tabScope;
-	const { filterBlankUrls, filterDuplicateUrls, filterSpecialUrls, decodeUrls, usePendingUrl } = normalizeFilterOptions(filterOptions);
+	const { filterBlankUrls, filterDuplicateUrls, duplicateHexCase, filterSpecialUrls, decodeUrls, usePendingUrl } = normalizeFilterOptions(filterOptions);
 	let tabs;
 	let targetTab = null;
 	
@@ -496,6 +502,7 @@ async function collectTabs(tabScope, targetTabId, format, filterOptions = {}) {
 		decodeUrls,
 		preserveUrls: format === "url",
 		usePendingUrl,
+		duplicateHexCase,
 	});
 	
 	const collectedTabs = tabs.map((tab) => {
