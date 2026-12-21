@@ -10,18 +10,43 @@
  * @param {unknown} sender 送信元情報。
  * @param {(response?: { ok: boolean, error?: string }) => void} sendResponse 応答コールバック。
  */
-function handleOffscreenCopyRequest(message, sender, sendResponse) {
+async function handleOffscreenCopyRequest(message, sender, sendResponse) {
 	if (message?.type === "offscreen-copy") {
-		const success = copyTextFallback(message.text);
-		if (success) {
-			sendResponse({ ok: true });
-		} else {
-			sendResponse({ ok: false, error: "Copy command failed." });
+		try {
+			const success = await copyText(message.text);
+			if (success)
+				sendResponse({ ok: true });
+			else
+				sendResponse({ ok: false, error: "Copy command failed." });
+		} catch (error) {
+			sendResponse({
+				ok: false,
+				error: error instanceof Error ? error.message : String(error),
+			});
 		}
 	}
 }
 
-chrome.runtime.onMessage.addListener(handleOffscreenCopyRequest);
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+	handleOffscreenCopyRequest(message, sender, sendResponse);
+	return true;
+});
+
+/**
+ * navigator.clipboard を優先し、利用できない場合だけ execCommand にフォールバックしてコピーする。
+ *
+ * @param {string} text コピー対象の文字列。
+ * @returns {Promise<boolean>} コピーに成功したかどうか。
+ */
+async function copyText(text) {
+	try {
+		await navigator.clipboard.writeText(text);
+		return true;
+	} catch (error) {
+		console.warn("Clipboard API copy failed; trying execCommand:", error);
+		return copyTextFallback(text);
+	}
+}
 
 /**
  * textarea を画面外に配置し、execCommand でクリップボードコピーを試みる。

@@ -273,6 +273,18 @@ function onRuntimeMessage(message, sender, sendResponse) {
 		
 		return false;
 	}
+
+	if (message?.type === "copy-text") {
+		copyToClipboard(replaceLineBreaks(message.text, normalizeLineBreak(message.lineBreak)))
+			.then(sendResponse, error => {
+				sendResponse({
+					ok: false,
+					error: error instanceof Error ? error.message : String(error),
+				});
+			});
+
+		return true;
+	}
 	
 	if (message?.type !== "collect" && message?.type !== "collect-and-copy")
 		return false;

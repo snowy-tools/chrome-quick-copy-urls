@@ -736,7 +736,14 @@ async function onCopyButtonClicked() {
 	}
 	
 	try {
-		await navigator.clipboard.writeText(replaceLineBreaks(text, state.lineBreak));
+		const copyResult = await chrome.runtime.sendMessage({
+			type: "copy-text",
+			text,
+			lineBreak: state.lineBreak,
+		});
+		if (!copyResult?.ok)
+			throw new Error(copyResult?.error || "Copy failed.");
+
 		showStatus({
 			ok: true,
 			message: state.dirty

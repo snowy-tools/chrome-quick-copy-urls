@@ -118,6 +118,33 @@ test("line breaks normalize only at clipboard output", () => {
 	assert.equal(replaceLineBreaks("Alpha\r\nBeta", "LF"), "Alpha\nBeta");
 });
 
+test("line break normalization is consistent across output formats", () => {
+	const formats = [
+		"url",
+		"title-url",
+		"json",
+		"csv",
+		"tsv",
+		"markdown-link",
+		"markdown-list",
+		"markdown-table",
+		"html-link",
+		"html-list",
+	];
+	const tabs = [{ title: "Alpha\r\nBeta", url: "https://example.com/a\r\nb" }];
+
+	for (const format of formats) {
+		const text = formatUrlList(tabs, format);
+		const crlf = replaceLineBreaks(text, "CRLF");
+		const cr = replaceLineBreaks(text, "CR");
+		const lf = replaceLineBreaks(text, "LF");
+		assert.equal(/(^|[^\r])\n|\r([^\n]|$)/.test(crlf), false);
+		assert.equal(/\n/.test(cr), false);
+		assert.equal(/\r\n/.test(cr), false);
+		assert.equal(/\r/.test(lf), false);
+	}
+});
+
 test("empty copy target uses actual target string", () => {
 	assert.equal(isEmptyCopyTarget(""), true);
 	assert.equal(isEmptyCopyTarget("[]\n"), false);
