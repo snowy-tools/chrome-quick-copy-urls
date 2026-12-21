@@ -85,6 +85,7 @@ const DEFAULT_LAST_CONDITION = {
 	tabScope: "highlighted",
 	filterBlankUrls: true,
 	filterDuplicateUrls: false,
+	duplicateHexCase: false,
 	filterSpecialUrls: false,
 	decodeUrls: false,
 	sortMode: "none",
@@ -103,6 +104,17 @@ const DEFAULT_LAST_CONDITION = {
  */
 function normalizeSortMode(mode) {
 	return mode === "alphabetic" || mode === "natural" ? mode : "none";
+}
+
+/**
+ * コンパクト表示のテキストエリア高さを保存可能な範囲へ正規化する。
+ *
+ * @param {unknown} value 保存値。
+ * @returns {number} 1から20の範囲の高さ。
+ */
+function normalizeCompactTextareaHeight(value) {
+	const height = Number(value);
+	return Number.isFinite(height) ? Math.min(20, Math.max(1, height)) : 3.0;
 }
 
 /**
@@ -140,6 +152,7 @@ async function initializeStorageDefaults() {
 		copyEmptyOutput: current.copyEmptyOutput !== false,
 		usePendingUrl: current.usePendingUrl === true,
 		formulaMitigation: current.formulaMitigation === true,
+		compactTextareaHeightLines: normalizeCompactTextareaHeight(current.compactTextareaHeightLines),
 		actionButtonTabScope: current.actionButtonTabScope
 			?? current.actionButtonCollectRange
 			?? DEFAULT_PREFERENCES.actionButtonTabScope,
@@ -714,6 +727,7 @@ function onTabRemoved(tabId) {
 
 /* イベント登録 */
 chrome.runtime.onInstalled.addListener(initializeStorageDefaults);
+chrome.runtime.onStartup.addListener(initializeStorageDefaults);
 chrome.action.onClicked.addListener(onActionClicked);
 chrome.commands.onCommand.addListener(onCommand);
 chrome.runtime.onMessage.addListener(onRuntimeMessage);
