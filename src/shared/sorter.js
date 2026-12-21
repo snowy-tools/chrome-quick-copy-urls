@@ -1,8 +1,3 @@
-const NATURAL_COLLATOR = new Intl.Collator(undefined, {
-	numeric: true,
-	sensitivity: "base",
-});
-
 /**
  * 行一覧を標準または自然順でソートする。
  *
@@ -16,9 +11,9 @@ export function sortLines(lines, sortMode = "none") {
 	if (sortMode === "none")
 		return values;
 	if (sortMode === "natural")
-		return values.sort(NATURAL_COLLATOR.compare);
+		return values.sort(compareNaturalUtf16);
 
-	return values.sort();
+	return values.sort(compareUtf16);
 }
 
 /**
@@ -38,7 +33,61 @@ export function sortTabs(tabs, sortMode = "none", format = "url") {
 	if (sortMode === "none")
 		return values;
 	if (sortMode === "natural")
-		return values.sort((left, right) => NATURAL_COLLATOR.compare(getSortValue(left), getSortValue(right)));
+		return values.sort((left, right) => compareNaturalUtf16(getSortValue(left), getSortValue(right)));
 
-	return values.sort((left, right) => getSortValue(left).localeCompare(getSortValue(right)));
+	return values.sort((left, right) => compareUtf16(getSortValue(left), getSortValue(right)));
+}
+
+/**
+ * UTF-16コード単位で文字列を比較する。
+ *
+ * @param {string} left 左側の文字列。
+ * @param {string} right 右側の文字列。
+ * @returns {number} 比較結果。
+ */
+function compareUtf16(left, right) {
+	return left === right ? 0 : (left < right ? -1 : 1);
+}
+
+/**
+ * 数字ランを数値として比較し、それ以外をUTF-16コード単位で比較する。
+ *
+ * @param {string} left 左側の文字列。
+ * @param {string} right 右側の文字列。
+ * @returns {number} 比較結果。
+ */
+function compareNaturalUtf16(left, right) {
+	const leftText = String(left ?? "");
+	const rightText = String(right ?? "");
+	let leftIndex = 0;
+	let rightIndex = 0;
+
+	while (leftIndex < leftText.length && rightIndex < rightText.length) {
+		const leftDigit = /^\d/.test(leftText.slice(leftIndex));
+		const rightDigit = /^\d/.test(rightText.slice(rightIndex));
+
+		if (leftDigit && rightDigit) {
+			const leftStart = leftIndex;
+			const rightStart = rightIndex;
+			while (leftIndex < leftText.length && /^\d/.test(leftText[leftIndex]))
+				leftIndex++;
+			while (rightIndex < rightText.length && /^\d/.test(rightText[rightIndex]))
+				rightIndex++;
+
+			const leftNumber = BigInt(leftText.slice(leftStart, leftIndex));
+			const rightNumber = BigInt(rightText.slice(rightStart, rightIndex));
+			if (leftNumber !== rightNumber)
+				return leftNumber < rightNumber ? -1 : 1;
+			continue;
+		}
+
+		const leftChar = leftText[leftIndex];
+		const rightChar = rightText[rightIndex];
+		if (leftChar !== rightChar)
+			return compareUtf16(leftChar, rightChar);
+		leftIndex++;
+		rightIndex++;
+	}
+
+	return compareUtf16(leftText.slice(leftIndex), rightText.slice(rightIndex));
 }

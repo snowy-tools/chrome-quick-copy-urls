@@ -119,7 +119,14 @@ test("sortLines supports alphabetic and natural ordering", () => {
 
 	assert.deepEqual(sortLines(lines), lines);
 	assert.deepEqual(sortLines(lines, "alphabetic"), ["Item2", "item1", "item10"]);
-	assert.deepEqual(sortLines(lines, "natural"), ["item1", "Item2", "item10"]);
+	assert.deepEqual(sortLines(lines, "natural"), ["Item2", "item1", "item10"]);
+});
+
+test("natural sort compares numeric runs numerically and uses UTF-16 text order", () => {
+	assert.deepEqual(
+		sortLines(["a10", "A2", "a2", "a01", "a1"], "natural"),
+		["A2", "a01", "a1", "a2", "a10"],
+	);
 });
 
 test("sortTabs sorts tab records by decoded URL values regardless of format", () => {
