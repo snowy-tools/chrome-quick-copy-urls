@@ -709,8 +709,11 @@ async function openPopup() {
 			});
 			await chrome.action.openPopup();
 		} catch (error) {
-			// アクティブウィンドウが存在しない場合はポップアップ展開をスキップ
-			console.warn("Could not open popup:", error);
+			const message = error instanceof Error ? error.message : String(error);
+
+			// ポップアップが既に開いている場合はruntime通知で結果が更新される。
+			if (!/Could not find an active browser window/i.test(message))
+				console.warn("Could not open popup:", error);
 		} finally {
 			// 次回以降の onClicked を確実に発火させるための割り当て解除
 			await chrome.action.setPopup({
