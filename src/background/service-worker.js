@@ -4,7 +4,7 @@
  * 複数のウィンドウやタブで並行して動作できるよう、操作履歴は操作対象のタブIDごとに管理する。
  */
 
-import { countFormattedRecords, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
+import { countFormattedRecords, formatUrlList, isEmptyCopyTarget, normalizeLineBreaksToLf } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
@@ -72,7 +72,6 @@ const DEFAULT_PREFERENCES = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
-	lineBreak: "LF",
 	copyEmptyOutput: true,
 	usePendingUrl: false,
 	formulaMitigation: false,
@@ -91,7 +90,6 @@ const DEFAULT_LAST_CONDITION = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
-	lineBreak: "LF",
 	copyEmptyOutput: true,
 	usePendingUrl: false,
 	formulaMitigation: false,
@@ -148,7 +146,6 @@ async function initializeStorageDefaults() {
 	
 	await chrome.storage.local.set({
 		displayMode: current.displayMode ?? DEFAULT_PREFERENCES.displayMode,
-		lineBreak: normalizeLineBreak(current.lineBreak),
 		duplicateHexCase: current.duplicateHexCase === true,
 		copyEmptyOutput: current.copyEmptyOutput !== false,
 		usePendingUrl: current.usePendingUrl === true,
@@ -169,6 +166,7 @@ async function initializeStorageDefaults() {
 		"collectRange",
 		"titleWhitespaceMode",
 		"titleControlCharacterMode",
+		"lineBreak",
 	]);
 }
 
@@ -201,7 +199,6 @@ async function onActionClicked(tab) {
 		filterOptions,
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
-		normalizeLineBreak(data.lineBreak),
 		data.copyEmptyOutput !== false,
 	);
 	await openPopup();
@@ -251,7 +248,6 @@ async function onCommand(command, tab) {
 		filterOptions,
 		normalizeSortMode(data.sortMode),
 		data.reverseMode === true,
-		normalizeLineBreak(data.lineBreak),
 		data.copyEmptyOutput !== false,
 	);
 	await openPopup();
@@ -275,7 +271,7 @@ function onRuntimeMessage(message, sender, sendResponse) {
 	}
 
 	if (message?.type === "copy-text") {
-		copyToClipboard(replaceLineBreaks(message.text, normalizeLineBreak(message.lineBreak)))
+		copyToClipboard(normalizeLineBreaksToLf(message.text))
 			.then(sendResponse, error => {
 				sendResponse({
 					ok: false,
@@ -307,7 +303,6 @@ function onRuntimeMessage(message, sender, sendResponse) {
 		},
 		normalizeSortMode(message.sortMode),
 		message.reverseMode === true,
-		normalizeLineBreak(message.lineBreak),
 		message.copyEmptyOutput !== false,
 	).then(sendResponse, (error) => {
 		sendResponse({
@@ -336,13 +331,12 @@ function onRuntimeMessage(message, sender, sendResponse) {
  * @param {Object} filterOptions URLのフィルタリング条件。
  * @returns {Promise<{ ok: boolean, message: string, count: number, tabs: CollectedTab[], text: string, id: string }>} 実行結果。
  */
-async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false, lineBreak = "LF", copyEmptyOutput = true) {
+async function collectUrls(tabScope, format, copy = false, targetTabId = null, filterOptions = {}, sortMode = "none", reverseMode = false, copyEmptyOutput = true) {
 	const normalizedScope = typeof tabScope === "string" && tabScope === "same-group"
 		? "group"
 		: tabScope;
 	const filterSettings = normalizeFilterOptions(filterOptions);
 	sortMode = normalizeSortMode(sortMode);
-	lineBreak = normalizeLineBreak(lineBreak);
 	const { filterBlankUrls, filterDuplicateUrls, duplicateHexCase, filterSpecialUrls, decodeUrls, usePendingUrl, formulaMitigation } = filterSettings;
 	
 	try {
@@ -356,7 +350,6 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			...filterSettings,
 			sortMode,
 			reverseMode,
-			lineBreak,
 		});
 		
 		let isSuccess = true;
@@ -388,7 +381,6 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 			decodeUrls,
 			sortMode,
 			reverseMode,
-			lineBreak,
 			copyEmptyOutput,
 			usePendingUrl,
 			formulaMitigation,
@@ -408,7 +400,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 				actionState.message = message;
 			} else {
 				// コピーを実行する
-				const copyResult = await copyToClipboard(replaceLineBreaks(text, lineBreak));
+				const copyResult = await copyToClipboard(normalizeLineBreaksToLf(text));
 				
 				isSuccess = copyResult.ok;
 				message = isSuccess

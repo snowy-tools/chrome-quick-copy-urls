@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../src/shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreaksToLf } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
 import { buildCopiedLinesMessage, buildEditedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
@@ -110,15 +110,14 @@ test("Markdown table escapes cell delimiters and line breaks", () => {
 	);
 });
 
-test("line breaks normalize only at clipboard output", () => {
-	assert.equal(normalizeLineBreak("CRLF"), "CRLF");
-	assert.equal(normalizeLineBreak("invalid"), "LF");
-	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CRLF"), "Alpha\r\nBeta\r\nGamma\r\nDelta");
-	assert.equal(replaceLineBreaks("Alpha\r\nBeta\rGamma\nDelta", "CR"), "Alpha\rBeta\rGamma\rDelta");
-	assert.equal(replaceLineBreaks("Alpha\r\nBeta", "LF"), "Alpha\nBeta");
+test("clipboard input normalizes every line break to LF", () => {
+	assert.equal(
+		normalizeLineBreaksToLf("Alpha\r\nBeta\rGamma\nDelta"),
+		"Alpha\nBeta\nGamma\nDelta",
+	);
 });
 
-test("line break normalization is consistent across output formats", () => {
+test("clipboard line break normalization is consistent across output formats", () => {
 	const formats = [
 		"url",
 		"title-url",
@@ -135,13 +134,9 @@ test("line break normalization is consistent across output formats", () => {
 
 	for (const format of formats) {
 		const text = formatUrlList(tabs, format);
-		const crlf = replaceLineBreaks(text, "CRLF");
-		const cr = replaceLineBreaks(text, "CR");
-		const lf = replaceLineBreaks(text, "LF");
-		assert.equal(/(^|[^\r])\n|\r([^\n]|$)/.test(crlf), false);
-		assert.equal(/\n/.test(cr), false);
-		assert.equal(/\r\n/.test(cr), false);
-		assert.equal(/\r/.test(lf), false);
+		const normalized = normalizeLineBreaksToLf(text);
+		assert.equal(/\r/.test(normalized), false);
+		assert.equal(normalized.replace(/\n/g, ""), text.replace(/\r\n|\r|\n/g, ""));
 	}
 });
 

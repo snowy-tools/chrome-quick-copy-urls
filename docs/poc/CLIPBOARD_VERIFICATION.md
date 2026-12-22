@@ -11,36 +11,30 @@ the extension package and does not change the extension.
 - Windows
 - Chrome
 - Node.js
-- The unpacked extension loaded from the repository root
+- The unpacked extension loaded from the repository root (required for
+  `--check`; not required for `--api-probe`)
 
-## Chrome の Clipboard API を単独で検証する
+## Verify Chrome's Clipboard API independently
 
 ```powershell
 node scripts/verify-copy-paths.mjs --api-probe
 ```
 
-拡張機能経由の検証では、Chrome のオフスクリーン文書で
-`navigator.clipboard.writeText()` が失敗すると、`execCommand("copy")` に
-フォールバックする場合があります。この診断モードは拡張機能を介さず、
-Chrome の Clipboard API を直接検証します。
+When verifying the extension, `navigator.clipboard.writeText()` can fail in Chrome's offscreen document, causing the extension to fall back to `execCommand("copy")`.
+This diagnostic mode bypasses the extension and tests Chrome's Clipboard API directly.
 
-このモードでは拡張機能をロードする必要はありません。スクリプトが開く
-fixtureページにはLF、CRLF、CR用のボタンがあります。ターミナルに表示された
-改行設定と同じボタンをページ上でクリックし、成功メッセージを確認してください。
-その後、Alt+Tabでターミナルに戻ってEnterを押します。ボタン操作により、
-Chromeが要求するページのフォーカスとユーザー操作を満たします。
-この検証ではDevToolsから`navigator.clipboard.writeText()`を実行しないでください。
-スクリプトは書き込み後の生の`CF_UNICODETEXT`値を期待値と比較します。
+The extension does not need to be loaded for this mode.
+The script opens a fixture page with buttons for LF, CRLF, and CR input.
+Click the button named in the terminal and wait for the page to report success.
+Then press Alt+Tab to return to the terminal and press Enter.
+Clicking the page button provides the focus and user gesture required by Chrome.
+Do not call `navigator.clipboard.writeText()` from DevTools for this test.
+The script compares the raw `CF_UNICODETEXT` value after the write with the expected Windows clipboard value (CRLF).
 
-2026-12-22の実測では、LF入力とCR入力は`CF_UNICODETEXT`上でCRLFとなり、
-CRLF入力だけが一致しました。これは拡張機能のフォールバックではなく、
-直接呼び出したClipboard APIでも起きる変換です。ChromiumのBlink実装では、
-Windowsビルドの`SystemClipboard::WritePlainText`が書き込み前に
-`NormalizeLineEndingsToCrLf`を呼び出し、単独のLFとCRをCRLFへ正規化します
-([実装](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/clipboard/system_clipboard.cc),
-[変換関数](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/wtf/text/line_ending.cc))。
-したがって、今回の結果はChromeのWindows向けClipboard API経路の挙動と一致し、
-Windows自体が任意のクリップボード書き込みを変換した証拠ではありません。
+In tests run on 2026-12-22, LF and CR inputs were written as CRLF in `CF_UNICODETEXT`, while CRLF input remained CRLF.
+This conversion also occurs when the Clipboard API is called directly, independently of the extension's fallback behavior.
+In Chromium's Blink implementation, `SystemClipboard::WritePlainText` on Windows calls `NormalizeLineEndingsToCrLf` before writing, converting standalone LF and CR to CRLF ([implementation](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/clipboard/system_clipboard.cc), [conversion function](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/wtf/text/line_ending.cc)).
+Therefore, these results match the behavior of Chrome's Windows Clipboard API path; they do not show that Windows itself transforms arbitrary clipboard writes.
 
 ## Fixture setup
 
@@ -75,7 +69,7 @@ before running the check:
   **Ignore hex digit case** disabled.
 - Set **URL sort mode** to **None**.
 - Leave **Decode URLs** disabled.
-- Use the same **Format** and **Line break** settings requested for each case.
+- Set the **Format** requested for each case.
 
 ## Terms used by the script
 
@@ -85,36 +79,33 @@ before running the check:
 - **Popup copy** means copying with the popup's **Copy** button. It uses the
   settings currently selected in the popup.
 - **Format** means the output format shown in the popup, such as CSV or JSON.
-- **Line break** means the output newline setting in the popup: LF, CRLF, or CR.
 - **JSON result report** means the optional machine-readable file named by
   `--report`. It contains case settings, expected text, actual clipboard text,
   and PASS/FAIL status.
 
 ## List expected output
 
-From the repository root, list the 27 format and line-break combinations:
+From the repository root, list the expected output for all nine formats:
 
 ```powershell
 node scripts/verify-copy-paths.mjs --list
 ```
 
-Each case is printed in three labeled lines:
+Each format is printed with its expected Windows clipboard text:
 
 ```text
 Format: CSV (csv)
-Line break setting: CRLF
-Expected clipboard text: "<JSON-escaped text>"
+Expected Windows clipboard text: "<JSON-escaped text>"
 ```
 
-LF, CRLF, and CR are shown as JSON escape sequences such as `\n`, `\r\n`,
-and `\r`.
+Line endings are shown as JSON escape sequences. Chromium on Windows writes
+the plain-text clipboard representation using CRLF.
 
 The matrix can be narrowed:
 
 ```powershell
 node scripts/verify-copy-paths.mjs --list --format csv
-node scripts/verify-copy-paths.mjs --list --line-break CRLF
-node scripts/verify-copy-paths.mjs --list --format json --line-break LF
+node scripts/verify-copy-paths.mjs --list --format json
 ```
 
 Supported formats are `url`, `csv`, `tsv`, `json`, `markdown-link`,
@@ -125,7 +116,7 @@ Supported formats are `url`, `csv`, `tsv`, `json`, `markdown-link`,
 When standard output is an interactive terminal:
 
 - Headings are bold and cyan.
-- Format, line-break, scope, route, setup block, and report values are bold
+- Format, scope, route, setup block, and report values are bold
   and yellow.
 - Labels are cyan.
 - Expected clipboard text uses the terminal's normal text color without
@@ -149,13 +140,12 @@ Run all Quick copy and Popup copy cases:
 node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
 ```
 
-The script uses a setup block as the large unit and copy routes as the small
+The script uses each format as a setup block and the copy routes as the small
 unit:
 
-1. One setup block contains one **Format** and one **Line break** combination.
-2. Set the popup **Format** radio button once and set
-   **Other Options > Line break** once.
-3. With those settings unchanged, check the requested copy routes:
+1. One setup block contains one **Format**.
+2. Set the popup **Format** radio button.
+3. Check the requested copy routes:
    Quick copy, Popup copy, or both.
 4. For a Quick copy route, trigger the extension toolbar button or a keyboard
    shortcut. Quick copy uses the settings saved in the popup and the toolbar
@@ -164,33 +154,27 @@ unit:
    Popup copy uses the settings currently selected in the popup.
 6. Return to the terminal and press Enter after each copy route.
 
-When `--method both` is used, Format and Line break are changed once per setup
-block, while Quick copy and Popup copy are checked consecutively.
+When `--method both` is used, Quick copy and Popup copy are checked
+consecutively within each format block.
 
-The script reads the raw Windows `CF_UNICODETEXT` data through Win32
-`GetClipboardData` and compares it exactly with the generated expected text.
-It does not use a clipboard helper that could normalize line endings while
-reading.
+The extension normalizes copy input to LF. The script reads the raw Windows
+`CF_UNICODETEXT` data through Win32 `GetClipboardData` and compares it exactly
+with the expected text after Chromium's Windows conversion to CRLF. It does
+not use a clipboard helper that could normalize line endings while reading.
 
 ## Interpret the result
 
-`PASS` means that the clipboard text and its LF, CRLF, or CR characters match
-the expected value.
+`PASS` means that the clipboard text matches the expected Windows clipboard
+text, including CRLF line endings.
 
 `FAIL` means that at least one character or line-break sequence differs. The
 terminal prints both the expected and actual JSON-escaped values.
 
 On Windows, Chromium's Blink `SystemClipboard::WritePlainText` normalizes
-plain-text line endings to CRLF before sending the write to the browser
-clipboard host. The direct API probe reproduced this behavior: LF and CR
-became CRLF, while CRLF remained unchanged. This identifies the Chromium
-clipboard path as the conversion point; it is not evidence that Windows
-rewrites arbitrary clipboard writes. The Windows implementation of
-`pyperclip.paste()` reads `CF_UNICODETEXT` without normalizing the returned
-text, which is consistent with the earlier pyperclip observation.
-
-A `FAIL` for LF or CR is expected for Chrome on Windows because this
-normalization occurs in Chromium before the native plain-text write.
+plain-text line endings to CRLF before writing them to the native clipboard.
+The direct API probe checks this conversion independently of the extension;
+its LF, CRLF, and CR inputs should all produce CRLF in `CF_UNICODETEXT`.
+`pyperclip.paste()` reads that format without normalizing the returned text.
 
 The final summary reports the number of passed cases. The process exits with
 a nonzero status when one or more cases fail.
@@ -213,9 +197,8 @@ node scripts/verify-copy-paths.mjs --check --method quick
 node scripts/verify-copy-paths.mjs --check --method popup
 ```
 
-Check one format or line-break value:
+Check one format:
 
 ```powershell
 node scripts/verify-copy-paths.mjs --check --method both --format csv
-node scripts/verify-copy-paths.mjs --check --method both --line-break CRLF
 ```

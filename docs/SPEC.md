@@ -26,7 +26,6 @@ Use a keyboard shortcut or the toolbar button to collect tab information. The po
 - Optional formula mitigation for TSV and CSV output.
 - An option to copy empty output.
 - An option to use `pendingUrl` when `tab.url` is empty or unavailable.
-- Configurable line break (LF, CRLF, or CR) for clipboard output.
 - Direct editing and correction of the generated output in the popup.
 - A line count in the message area while manually editing.
 - Confirmation feedback with a yellow, briefly flashing status background after output or copy actions.
@@ -46,7 +45,6 @@ Use a keyboard shortcut or the toolbar button to collect tab information. The po
 | URL decoding                                                    | Off            |
 | Sort mode                                                       | None           |
 | Reverse order                                                   | Off            |
-| Line break                                                      | LF             |
 | Formula mitigation                                              | Off            |
 
 With these defaults, all records are output in collection order without removing any records. Plain URL list outputs each collected `tab.url`; other formats output the collected values as-is except for escaping required by the selected format.
@@ -55,7 +53,7 @@ With these defaults, all records are output in collection order without removing
 
 A Quick copy is one indivisible operation: it collects tab records, applies the stored processing and formatting options, copies the result, and opens the popup with that result. There is no operation that only opens the popup, opens it without processing data, or redisplays a previous result. If the popup cannot be displayed, Quick copy copies the result and ends.
 
-Quick copy copies in the background through the offscreen document. Popup copy copies inside the popup. Both copy actions must write the same text to the clipboard after applying the configured line break (see [Line break](#line-break)).
+Quick copy copies in the background through the offscreen document. Popup copy copies inside the popup. Both copy actions must write the same text to the clipboard after normalizing line breaks to LF.
 
 The Quick copy result is passed to the popup once when the popup appears and is not persisted. If the popup is already open in the same window, Quick copy replaces the displayed result and manual edits. The popup shows the processing settings used to generate that result, including the effective collection scope.
 
@@ -102,7 +100,7 @@ Every Copy action uses the formatted or manually edited text as the copy target 
 
 - With no manual edits, the copy target is the generated text.
 - With manual edits, the copy target is the text currently in the text area.
-- Immediately before writing, all CRLF, CR, and LF sequences in the copy target are replaced with the configured line break. The replacement is shared by Quick copy and Popup copy and is not applied to the text area or generated text.
+- Immediately before writing, all CRLF, CR, and LF sequences in the copy target are normalized to LF. This shared normalization is used by Quick copy and Popup copy and does not change the text area or generated text.
 - Copy confirmation messages and manual-edit line counting are defined in [Copy status and animation](#copy-status-and-animation).
 - Copying an empty output is governed by [Empty output](#empty-output).
 
@@ -146,14 +144,13 @@ The detail view exposes these controls:
 - Duplicate URL filter (check box)
   - With the sub-option to ignore the case of percent-encoded hex digits. The sub-option is available only while the duplicate filter is on.
 - URL decoding (check box)
-- Line break (LF, CRLF, or CR; default LF)
 - Formula mitigation (enabled only for TSV and CSV)
 - Settings button
 - Refresh (button)
 - Copy (button)
 - Edit-state label and Reset edits button (when manual edits are present)
 
-Changing any collection or output setting updates the displayed text immediately. Changing only the line-break setting does not change the displayed text. Settings changes do not copy the text automatically.
+Changing any collection or output setting updates the displayed text immediately. Settings changes do not copy the text automatically.
 
 The text area is editable in both views. Switching between views preserves the edited text.
 
@@ -177,7 +174,7 @@ Result:    In manual-edit state
 
 While manual edits are present, controls that generate text from records are locked: collection scope, output format, sort mode, reverse order, Blank URL filter, Special URL filter, Duplicate URL filter and its sub-option, URL decoding, formula mitigation, and Refresh.
 
-The Copy button, line-break selection, view-switch button, and Reset edits button remain available. The label and reset action behave the same in compact and detailed views.
+The Copy button, view-switch button, and Reset edits button remain available. The label and reset action behave the same in compact and detailed views.
 
 Reset edits replaces the text area with the most recently generated text and unlocks the controls.
 
@@ -200,7 +197,6 @@ The message area is updated when an action changes output or copies text:
 | Popup copy where empty output was not copied | Warning                                                                                                                   |
 | Manual editing                               | Show a message with the current line count, distinct from `Copied N lines`; update on each input without the yellow flash |
 | Reset edits                                  | `Formatted N records` (`Formatted 1 record` for one record); manual-editing status is cleared                             |
-| Line-break setting change                    | Output and text area remain unchanged; no copy is performed                                                               |
 
 Manual-edit line count uses CRLF, CR, and LF as line separators. Trailing line breaks do not create another line: `a⏎b⏎` and `a⏎b` are 2 lines, empty text is 0 lines, and `⏎` is 1 line.
 
@@ -224,7 +220,7 @@ The following collection and generation steps run for Quick copy, when a setting
 4. **Remove duplicates:** When enabled, keep the first record for each comparison key.
 5. **Sort and reverse:** Apply the selected sort mode, then reverse the result if requested.
 6. **Format:** Apply only the escaping required to preserve the selected format's structure, then join the records with LF line breaks. The stored records are not modified, and URL decoding does not run again.
-7. **Copy:** Immediately before writing to the clipboard, replace line breaks in the copy target with the configured line break (see [Line break](#line-break)), then write the result.
+7. **Copy:** Immediately before writing to the clipboard, normalize all line breaks in the copy target to LF, then write the result.
 
 Changing the collection scope starts a new collection. Changing other settings reprocesses the most recently collected raw tab records. Refresh collects the tabs again.
 
@@ -374,15 +370,11 @@ markdown-table: | Untitled | https://example.com |
 html-list: <li><a href="https://example.com">Untitled</a></li>
 ```
 
-### Line break
+### Clipboard line endings
 
-Line break is a popup action setting, stored in the same way as the other popup settings. It is not an Options-page setting. The values are LF (`\n`, the default), CRLF (`\r\n`), and CR (`\r`). Generated text, including JSON structural line breaks, always uses LF. The setting is applied only immediately before clipboard output.
+Generated structural line breaks use LF. Immediately before clipboard output, the extension normalizes every CRLF, CR, or LF in the copy target to LF. This applies to generated text, data-derived line breaks, and manually edited text; the text area itself is not changed.
 
-Every record is followed by LF during generation. JSON structural line breaks also use LF. Changing the setting does not change the text area or generated text.
-
-Immediately before clipboard output, every CRLF, CR, or LF in the copy target is replaced with the configured line break. This applies to structural line breaks and data-derived line breaks alike. CRLF is recognized as one line break, then individual CR and LF sequences are recognized. The equivalent regular expression is `/\r\n|\r|\n/g`.
-
-The configured line break describes the text supplied to the browser clipboard API. On Windows, Chromium's Blink [`SystemClipboard::WritePlainText`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/clipboard/system_clipboard.cc) calls [`NormalizeLineEndingsToCrLf`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/wtf/text/line_ending.cc) before writing plain text. This converts lone LF and CR to CRLF while leaving existing CRLF unchanged. The direct Clipboard API probe confirmed that Chrome on Windows stores CRLF in `CF_UNICODETEXT` for all three inputs. This is Chromium's Windows clipboard behavior, not evidence that Windows rewrites arbitrary clipboard data.
+The browser and operating system determine the final native clipboard representation. Chromium's Windows [`SystemClipboard::WritePlainText`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/core/clipboard/system_clipboard.cc) calls [`NormalizeLineEndingsToCrLf`](https://github.com/chromium/chromium/blob/main/third_party/blink/renderer/platform/wtf/text/line_ending.cc), so plain-text clipboard data on Windows is CRLF regardless of the LF input. Other operating systems have not been verified. The extension does not offer a line-ending selection because it cannot guarantee the final clipboard representation across platforms.
 
 ### Output for zero records
 
@@ -510,10 +502,10 @@ The following information cannot be represented, or is changed, in some situatio
 
 **Line breaks**
 
-- Data-derived line breaks and structural line breaks are normalized to the configured line break immediately before clipboard output. This also applies to manually edited text. The original CR, LF, or CRLF distinction is lost.
-- JSON string line breaks are represented by `\n` escapes and are not affected by clipboard line-break replacement. Replacements affect only JSON structural line breaks.
+- Data-derived line breaks and structural line breaks are normalized to LF immediately before clipboard output. This also applies to manually edited text. The original CR, LF, or CRLF distinction is lost.
+- JSON string line breaks are represented by `\n` escapes and are not affected by clipboard normalization. Normalization affects only actual line-break characters in the copied text.
 - HTML and Markdown character references such as `&#13;` and `&#10;` remain character references and are not replaced.
-- Plain URL list control characters are passed through and are then affected by full-text line-break replacement.
+- Plain URL list control characters are passed through; actual CR and LF characters are normalized to LF in the copied text.
 
 # Settings and data storage
 
@@ -537,7 +529,6 @@ Popup settings and Options are stored locally in Chrome storage:
 | Action  | URL decoding                    | `decodeUrls`                 | boolean                               | `false`         |
 | Action  | Sort mode                       | `sortMode`                   | `"none" \| "alphabetic" \| "natural"` | `"none"`        |
 | Action  | Reverse order                   | `reverseMode`                | boolean                               | `false`         |
-| Action  | Line break                      | `lineBreak`                  | `"LF" \| "CRLF" \| "CR"`              | `"LF"`          |
 | Action  | Formula mitigation              | `formulaMitigation`          | boolean                               | `false`         |
 | Options | Toolbar collection scope        | `actionButtonTabScope`       | scope string or `"last"`              | `"highlighted"` |
 | Options | Compact text area height        | `compactTextareaHeightLines` | finite number, 1 through 20           | `3.0`           |

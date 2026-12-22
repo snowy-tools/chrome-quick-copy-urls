@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import http from 'node:http';
-import { formatUrlList, normalizeLineBreak, replaceLineBreaks } from '../src/shared/formatter.js';
+import { formatUrlList } from '../src/shared/formatter.js';
 
 const formats = [
 	'url',
@@ -16,7 +16,6 @@ const formats = [
 	'html-link',
 	'html-list',
 ];
-const lineBreaks = ['LF', 'CRLF', 'CR'];
 const methods = ['quick', 'popup'];
 const methodLabels = {
 	quick: 'Quick copy (toolbar button or shortcut)',
@@ -34,8 +33,6 @@ const methodIndex = args.indexOf('--method');
 const methodFilter = methodIndex >= 0 ? args[methodIndex + 1] : 'both';
 const formatIndex = args.indexOf('--format');
 const formatFilter = formatIndex >= 0 ? args[formatIndex + 1] : null;
-const lineBreakIndex = args.indexOf('--line-break');
-const lineBreakFilter = lineBreakIndex >= 0 ? args[lineBreakIndex + 1] : null;
 const ansiEnabled = process.env.NO_COLOR === undefined
 	&& !args.includes('--no-color')
 	&& (Boolean(process.stdout.isTTY) || process.env.FORCE_COLOR === '1');
@@ -94,9 +91,9 @@ const fixturePort = 41739;
 const fixtureUrl = `http://${fixtureHost}:${fixturePort}/clipboard-tab.html`;
 const clipboardApiProbeUrl = `${fixtureUrl}?fixture=clipboard-api`;
 const clipboardApiProbeCases = [
-	{ lineBreak: 'LF', expected: 'A\nB' },
-	{ lineBreak: 'CRLF', expected: 'A\r\nB' },
-	{ lineBreak: 'CR', expected: 'A\rB' },
+	{ inputLineBreak: 'LF', expected: 'A\r\nB' },
+	{ inputLineBreak: 'CRLF', expected: 'A\r\nB' },
+	{ inputLineBreak: 'CR', expected: 'A\r\nB' },
 ];
 
 const tabs = [
@@ -157,16 +154,14 @@ function createFixtureServer() {
 function getMatrix() {
 	return formats
 		.filter(format => !formatFilter || format === formatFilter)
-		.flatMap(format => lineBreaks
-			.filter(lineBreak => !lineBreakFilter || normalizeLineBreak(lineBreak) === normalizeLineBreak(lineBreakFilter))
-			.flatMap(lineBreak => {
-				const generated = formatUrlList(tabs, format);
-				return {
-					format,
-					lineBreak,
-					expected: replaceLineBreaks(generated, lineBreak),
-				};
-			}));
+		.map(format => ({
+			format,
+			expected: normalizeWindowsClipboardText(formatUrlList(tabs, format)),
+		}));
+}
+
+function normalizeWindowsClipboardText(text) {
+	return String(text ?? '').replace(/\r\n|\r|\n/g, '\r\n');
 }
 
 function escapeForDisplay(value) {
@@ -228,10 +223,13 @@ function selfCheck() {
 	const popupSource = readFileSync(new URL('../src/popup/popup.js', import.meta.url), 'utf8');
 	const backgroundSource = readFileSync(new URL('../src/background/service-worker.js', import.meta.url), 'utf8');
 	const offscreenSource = readFileSync(new URL('../src/offscreen/offscreen.js', import.meta.url), 'utf8');
+	const formatterSource = readFileSync(new URL('../src/shared/formatter.js', import.meta.url), 'utf8');
 	const checks = [
 		['Popup route uses Service Worker copy', popupSource.includes('type: "copy-text"')],
 		['Popup route does not call clipboard directly', !popupSource.includes('navigator.clipboard.writeText')],
 		['Service Worker routes copy-text', backgroundSource.includes('message?.type === "copy-text"')],
+		['Both copy routes normalize line breaks to LF', backgroundSource.includes('copyToClipboard(normalizeLineBreaksToLf(message.text))') && backgroundSource.includes('copyToClipboard(normalizeLineBreaksToLf(text))')],
+		['Shared LF normalizer is available', formatterSource.includes('export function normalizeLineBreaksToLf')],
 		['Offscreen route uses Clipboard API', offscreenSource.includes('navigator.clipboard.writeText')],
 		['Offscreen route retains execCommand fallback', offscreenSource.includes('document.execCommand("copy")')],
 	];
@@ -243,13 +241,12 @@ function printMatrix(matrix) {
 	console.log(heading('Clipboard verification matrix'));
 	console.log('');
 	console.log(colorize('The expected text below is generated from the two fixed fixture tabs.', ansi.dim));
-	console.log(colorize('LF, CRLF, and CR are shown as JSON escape sequences.', ansi.dim));
+	console.log(colorize('Expected clipboard line endings are CRLF for Chrome on Windows.', ansi.dim));
 	console.log('');
 
 	for (const item of matrix) {
 		printSettingLine('Format', `${describeFormat(item.format)} (${item.format})`);
-		printSettingLine('Line break setting', item.lineBreak);
-		console.log(`${label('Expected clipboard text:')} ${expectedText(escapeForDisplay(item.expected))}`);
+		console.log(`${label('Expected Windows clipboard text:')} ${expectedText(escapeForDisplay(item.expected))}`);
 		console.log('');
 	}
 }
@@ -263,7 +260,7 @@ async function runInteractiveCheck() {
 	if (!selectedMethods.length)
 		throw new Error(`Unknown --method value: ${methodFilter}`);
 	if (!matrix.length)
-		throw new Error('No matrix entries match the supplied format and line-break filters.');
+		throw new Error('No matrix entries match the supplied format filter.');
 
 	const fixtureServer = await createFixtureServer();
 
@@ -280,9 +277,9 @@ async function runInteractiveCheck() {
 	console.log(`4. Disable ${setting('Filters')} and ${setting('Decode URLs')}; set ${setting('URL sort mode')} to ${setting('None')}.`);
 	console.log('');
 	console.log(label('Verification granularity:'));
-	console.log('- Format and Line break define one setup block.');
+	console.log('- Each Format defines one setup block.');
 	console.log('- Quick copy and Popup copy are checked within that setup block.');
-	console.log('- Change Format and Line break once per block, then perform the requested copy routes.');
+	console.log('- Change Format once per block, then perform the requested copy routes.');
 	console.log('');
 
 	openFixtureTabs();
@@ -299,10 +296,9 @@ async function runInteractiveCheck() {
 		let caseNumber = 0;
 		for (const item of matrix) {
 			caseNumber++;
-			console.log(heading(`=== Setup block ${caseNumber}: ${describeFormat(item.format)} / ${item.lineBreak} ===`));
+			console.log(heading(`=== Setup block ${caseNumber}: ${describeFormat(item.format)} ===`));
 			console.log('');
 			console.log(`${label('Set Format to:')} ${setting(`${describeFormat(item.format)} (${item.format})`)}`);
-			printSettingLine('Set Line break to', item.lineBreak);
 			console.log('');
 
 			for (const method of selectedMethods) {
@@ -313,7 +309,7 @@ async function runInteractiveCheck() {
 				} else {
 					console.log(`${label('Action:')} ${setting('open the popup and click Copy')}.`);
 				}
-				console.log(`${label('Expected clipboard text:')} ${expectedText(escapeForDisplay(item.expected))}`);
+				console.log(`${label('Expected Windows clipboard text:')} ${expectedText(escapeForDisplay(item.expected))}`);
 				await rl.question(colorize('After copying in Chrome, press Enter: ', ansi.magenta));
 
 				let actual;
@@ -328,7 +324,6 @@ async function runInteractiveCheck() {
 				results.push({
 					method,
 					format: item.format,
-					lineBreak: item.lineBreak,
 					passed,
 					expected: item.expected,
 					actual,
@@ -385,9 +380,9 @@ async function runClipboardApiProbe() {
 		console.log('');
 
 		for (const item of clipboardApiProbeCases) {
-			printSettingLine('Test line break', item.lineBreak);
-			console.log(`${label('Expected clipboard text:')} ${escapeForDisplay(item.expected)}`);
-			console.log(`${label('Click this page button:')} ${setting(`Write ${item.lineBreak} (${escapeForDisplay(item.expected)})`)}`);
+			printSettingLine('Clipboard API input line break', item.inputLineBreak);
+			console.log(`${label('Expected Windows clipboard text:')} ${escapeForDisplay(item.expected)}`);
+			console.log(`${label('Click this page button:')} ${setting(`Write ${item.inputLineBreak}`)}`);
 			await rl.question(colorize('After the page reports success, Alt+Tab here and press Enter: ', ansi.magenta));
 
 			let actual;
@@ -423,7 +418,7 @@ if (isHelpMode) {
 
 Commands:
   --list
-      Show the expected clipboard text for every selected format and line-break combination.
+      Show the expected clipboard text for every selected format.
 
   --check
       Interactively copy each case and compare the Windows clipboard with the expected text.
@@ -438,8 +433,6 @@ Options:
   --format <format>
       Limit checks to one of: url, csv, tsv, json, markdown-link,
       markdown-list, markdown-table, html-link, html-list.
-  --line-break LF|CRLF|CR
-      Limit checks to one line-break setting.
   --report <file-name.json>
       Write machine-readable PASS/FAIL results to a JSON file.
   --no-color
@@ -454,7 +447,7 @@ Examples:
   node scripts/verify-copy-paths.mjs --list
   node scripts/verify-copy-paths.mjs --check --method both
   node scripts/verify-copy-paths.mjs --api-probe
-  node scripts/verify-copy-paths.mjs --check --method quick --format csv --line-break CRLF
+  node scripts/verify-copy-paths.mjs --check --method quick --format csv
   node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
 
 Full instructions:

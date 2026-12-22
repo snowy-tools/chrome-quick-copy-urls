@@ -4,7 +4,7 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreak, replaceLineBreaks } from "../shared/formatter.js";
+import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
@@ -51,7 +51,6 @@ const state = {
 	decodeUrls: false,
 	sortMode: "none",
 	reverseMode: false,
-	lineBreak: "LF",
 	copyEmptyOutput: true,
 	usePendingUrl: false,
 	formulaMitigation: false,
@@ -115,7 +114,6 @@ const elements = {
 	formatSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	filterSelect: /** @type {HTMLFieldSetElement|null} */ null,
 	decodeSelect: /** @type {HTMLFieldSetElement|null} */ null,
-	lineBreakSelect: /** @type {HTMLSelectElement|null} */ null,
 	sortMenuButton: /** @type {HTMLButtonElement|null} */ null,
 	sortModeMenu: /** @type {HTMLElement|null} */ null,
 	sortModeIcon: /** @type {HTMLImageElement|null} */ null,
@@ -147,7 +145,6 @@ function bindDomElements() {
 	elements.formatSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("formatSelect");
 	elements.filterSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("filterSelect");
 	elements.decodeSelect = /** @type {HTMLFieldSetElement|null} */ document.getElementById("decodeSelect");
-	elements.lineBreakSelect = /** @type {HTMLSelectElement|null} */ document.getElementById("lineBreakSelect");
 	elements.sortMenuButton = /** @type {HTMLButtonElement|null} */ document.getElementById("sortMenuButton");
 	elements.sortModeMenu = /** @type {HTMLElement|null} */ document.getElementById("sortModeMenu");
 	elements.sortModeIcon = /** @type {HTMLImageElement|null} */ document.getElementById("sortModeIcon");
@@ -180,8 +177,6 @@ function bindDomElements() {
 	const formulaMitigationCheckbox = document.querySelector('input[name="formulaMitigation"]');
 	if (formulaMitigationCheckbox)
 		formulaMitigationCheckbox.addEventListener("change", onFormulaMitigationChanged);
-	if (elements.lineBreakSelect)
-		elements.lineBreakSelect.addEventListener("change", onLineBreakSelectChanged);
 	if (elements.sortModeMenu) {
 		elements.sortModeMenu.addEventListener("toggle", onSortModeMenuToggled);
 		elements.sortModeMenu.addEventListener("focusout", onSortModeMenuFocusOut);
@@ -385,7 +380,6 @@ async function initialize() {
 	state.compactTextareaHeightLines = data.compactTextareaHeightLines;
 	state.sortMode = normalizeSortMode(data.sortMode);
 	state.reverseMode = data.reverseMode === true;
-	state.lineBreak = normalizeLineBreak(data.lineBreak);
 	state.copyEmptyOutput = data.copyEmptyOutput !== false;
 	state.usePendingUrl = data.usePendingUrl === true;
 	state.formulaMitigation = data.formulaMitigation === true;
@@ -393,8 +387,6 @@ async function initialize() {
 	
 	// Bind DOM elements and register UI event listeners now that DOM is ready
 	bindDomElements();
-	if (elements.lineBreakSelect)
-		elements.lineBreakSelect.value = state.lineBreak;
 	setDirtyState(false);
 	updateSortModeUi();
 	updateReverseModeUi();
@@ -445,7 +437,6 @@ async function executeUrlCollection() {
 			decodeUrls: state.decodeUrls,
 			sortMode: state.sortMode,
 			reverseMode: state.reverseMode,
-			lineBreak: state.lineBreak,
 			usePendingUrl: state.usePendingUrl,
 			formulaMitigation: state.formulaMitigation,
 		});
@@ -504,7 +495,6 @@ async function getStoredData() {
 		decodeUrls: stored.decodeUrls ?? false,
 		sortMode: normalizeSortMode(stored.sortMode),
 		reverseMode: stored.reverseMode === true,
-		lineBreak: normalizeLineBreak(stored.lineBreak),
 		copyEmptyOutput: stored.copyEmptyOutput !== false,
 		usePendingUrl: stored.usePendingUrl === true,
 		formulaMitigation: stored.formulaMitigation === true,
@@ -528,7 +518,6 @@ function loadStateFromAction(actionData) {
 	if (Object.prototype.hasOwnProperty.call(actionData, "sortMode"))
 		state.sortMode = normalizeSortMode(actionData.sortMode);
 	state.reverseMode = actionData.reverseMode === true;
-	state.lineBreak = normalizeLineBreak(actionData.lineBreak);
 	state.copyEmptyOutput = actionData.copyEmptyOutput !== false;
 	state.usePendingUrl = actionData.usePendingUrl === true;
 	state.formulaMitigation = actionData.formulaMitigation === true;
@@ -551,9 +540,6 @@ function loadStateFromAction(actionData) {
 	if (formatRadio)
 		formatRadio.checked = true;
 
-	if (elements.lineBreakSelect)
-		elements.lineBreakSelect.value = state.lineBreak;
-	
 	updateUrlList(actionData);
 	showStatus(actionData);
 }
@@ -739,7 +725,6 @@ async function onCopyButtonClicked() {
 		const copyResult = await chrome.runtime.sendMessage({
 			type: "copy-text",
 			text,
-			lineBreak: state.lineBreak,
 		});
 		if (!copyResult?.ok)
 			throw new Error(copyResult?.error || "Copy failed.");
@@ -856,22 +841,6 @@ function updateFormulaMitigationAvailability() {
 
 	checkbox.checked = state.formulaMitigation;
 	checkbox.disabled = state.dirty || (state.format !== "tsv" && state.format !== "csv");
-}
-
-/**
- * 改行コード設定の選択を state と storage に保存する。
- *
- * @param {Event} event changeイベント。
- * @returns {Promise<void>} 更新完了時に解決する Promise。
- */
-async function onLineBreakSelectChanged(event) {
-	if (event.target !== elements.lineBreakSelect)
-		return;
-
-	state.lineBreak = normalizeLineBreak(event.target.value);
-	await chrome.storage.local.set({
-		lineBreak: state.lineBreak,
-	});
 }
 
 /**
