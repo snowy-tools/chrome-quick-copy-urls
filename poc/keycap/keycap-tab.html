@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Keycap decoding verification</title>
+	<style>
+		body { font-family: system-ui, sans-serif; margin: 24px; max-width: 900px; }
+		dl { display: grid; grid-template-columns: 220px 1fr; gap: 8px 16px; }
+		dt { font-weight: bold; }
+		dd { margin: 0; overflow-wrap: anywhere; font-family: monospace; }
+	</style>
+</head>
+<body>
+	<h1>Keycap decoding verification</h1>
+	<dl>
+		<dt>Title</dt><dd id="title"></dd>
+		<dt>Location URL</dt><dd id="locationUrl"></dd>
+		<dt>Encoded query value</dt><dd id="queryValue"></dd>
+		<dt>Current safeDecodeUrl result</dt><dd id="decodedUrl"></dd>
+		<dt>Direct keycap text</dt><dd id="directText"></dd>
+	</dl>
+	<script type="module">
+		import { safeDecodeUrl } from "../../src/shared/filter.js";
+
+		const locationUrl = location.href;
+		const directText = "#️⃣ *️⃣ 1️⃣";
+		document.querySelector("#title").textContent = new URL(locationUrl).pathname.slice(1);
+		document.querySelector("#locationUrl").textContent = locationUrl;
+		document.querySelector("#queryValue").textContent = new URL(locationUrl).searchParams.get("value");
+		document.querySelector("#decodedUrl").textContent = safeDecodeUrl(locationUrl);
+		document.querySelector("#directText").textContent = directText;
+		const caseName = new URL(locationUrl).searchParams.get("case");
+		document.title = caseName ? `${caseName} keycap` : "Keycap decoding verification";
+	</script>
+</body>
+</html>

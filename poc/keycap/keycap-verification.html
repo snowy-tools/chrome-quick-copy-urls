@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Keycap decoding verification worksheet</title>
+	<style>
+		body { font-family: system-ui, sans-serif; margin: 24px; }
+		input, select, textarea, button { margin: 2px; }
+		input[type="text"] { box-sizing: border-box; max-width: 100%; }
+		.metadata { margin: 12px 0 20px; }
+		.run-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 16px; align-items: start; }
+		.run-card { border: 1px solid #999; border-radius: 6px; padding: 14px; }
+		.run-card h2 { margin-top: 0; }
+		.run-card p { line-height: 1.45; }
+		.run-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+		.table-container { overflow-x: auto; }
+		table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+		th, td { border: 1px solid #aaa; padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
+		th { background: #f3f3f3; }
+		.notes { width: 100%; min-height: 72px; box-sizing: border-box; }
+		.output { width: 100%; height: 220px; box-sizing: border-box; font-family: monospace; }
+		.status { margin: 8px 0; }
+		.complete { color: #070; }
+		.incomplete { color: #a00; }
+		.instructions { background: #f3f7fb; padding: 12px 16px; margin-bottom: 16px; }
+		.instructions li { margin: 6px 0; }
+		.small { color: #444; font-size: 0.95em; }
+		.export { margin-top: 24px; }
+		@media (max-width: 600px) {
+			body { margin: 12px; }
+			.run-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<h1>Keycap decoding verification worksheet</h1>
+	<p>Complete the two panels from top to bottom. The worksheet records the Chrome and operating-system versions automatically, reads the copied URLs, checks their case order and exact expected text, and saves each result.</p>
+
+	<section class="instructions" aria-labelledby="procedureHeading">
+		<h2 id="procedureHeading">Start here</h2>
+		<ol>
+			<li>Move this worksheet to a separate Chrome window. Keep the three fixture tabs together in their original window.</li>
+			<li>For Decode URLs Off, keep the fixture tabs left to right in this order: hash, asterisk, digit. Select all three, set the popup values shown in that panel, and press <strong>Copy</strong> once.</li>
+			<li>For Decode URLs On, keep those tabs selected, change only Decode URLs as shown in that panel, and press <strong>Copy</strong> once.</li>
+			<li>After each copy, switch to the separate worksheet window and press that panel's <strong>Read clipboard</strong> button. Do not click the worksheet tab in the fixture window; doing so clears the selected-tab set.</li>
+			<li>Export when both panels show <strong>3/3 rows recorded</strong>.</li>
+		</ol>
+	</section>
+
+	<div class="metadata">
+		<strong>Detected test environment:</strong>
+		<output id="environmentDetails">Detecting browser and operating system…</output>
+		<span id="environmentStatus" class="small" role="status" aria-live="polite"></span>
+	</div>
+
+	<main id="runPanels" class="run-grid"></main>
+
+	<details>
+		<summary>Automatic judgment definitions</summary>
+		<ul>
+			<li><code>implementation-result</code>: the clipboard result exactly matches the expected full URL for the selected Decode URLs mode.</li>
+			<li><code>direct-text-only</code>: the clipboard result contains the complete keycap text but differs from the expected full URL.</li>
+			<li><code>encoded-input</code>: the clipboard result contains the original percent-encoded keycap value.</li>
+			<li><code>other</code>: it matches none of these rules.</li>
+		</ul>
+		<p>The worksheet compares the copied text, not how a font draws it. No paste into Notepad or the Chrome address bar is needed. Use Override only if the automatic classification is incorrect.</p>
+	</details>
+
+	<section class="export">
+		<h2>Export all saved records</h2>
+		<p>Export includes all saved conditions that have observed text or notes.</p>
+		<div class="run-controls">
+			<button type="button" id="generateMarkdown">Generate Markdown</button>
+			<button type="button" id="generateJson">Generate JSON</button>
+			<button type="button" id="copyOutput">Copy result</button>
+			<button type="button" id="downloadOutput">Download JSON</button>
+		</div>
+		<label for="resultOutput">Recorded result</label>
+		<textarea id="resultOutput" class="output"></textarea>
+	</section>
+
+	<script type="module">
+		import { safeDecodeUrl } from "../../src/shared/filter.js";
+
+		const storageKey = "keycap-decoding-verification-v3";
+		const legacyStorageKey = "keycap-decoding-verification-v2";
+		const cases = [
+			{ name: "hash", encoded: "%23%EF%B8%8F%E2%83%A3", direct: "#️⃣" },
+			{ name: "asterisk", encoded: "%2A%EF%B8%8F%E2%83%A3", direct: "*️⃣" },
+			{ name: "digit", encoded: "1%EF%B8%8F%E2%83%A3", direct: "1️⃣" },
+		];
+		const judgments = [
+			"not-recorded",
+			"implementation-result",
+			"encoded-input",
+			"direct-text-only",
+			"other",
+		];
+		const panelDefinitions = [
+			{
+				mode: "Off",
+				destination: "Extension clipboard output",
+				title: "Decode URLs Off",
+				steps: [
+					"In the Quick Copy URLs popup, set Format to URL, Scope to Selected tabs, all four Filters checkboxes to Off, Sort mode to None, Reverse order to Off, and Decode URLs to Off. Keep the fixture tabs left to right in this order: hash keycap, asterisk keycap, digit keycap. Click hash keycap, then hold Ctrl and click the other two tabs.",
+					"Press Copy once. Switch to the separate worksheet window without clicking a tab in the fixture window, then press Read clipboard. If Chrome asks to allow clipboard access, choose Allow and press Read clipboard again. The worksheet records URLs only if they match the fixture tabs in the required order.",
+				],
+				readClipboard: true,
+			},
+			{
+				mode: "On",
+				destination: "Extension clipboard output",
+				title: "Decode URLs On",
+				steps: [
+					"In the Quick Copy URLs popup, keep Format URL, Scope Selected tabs, all four Filters checkboxes Off, Sort mode None, Reverse order Off, and the same three selected fixture tabs in the same left-to-right order. Change only Decode URLs to On.",
+					"Press Copy once. Switch to the separate worksheet window without clicking a tab in the fixture window, then press Read clipboard. If Chrome asks to allow clipboard access, choose Allow and press Read clipboard again. The worksheet records URLs only if they match the fixture tabs in the required order.",
+				],
+				readClipboard: true,
+			},
+		];
+		const environmentDetails = document.querySelector("#environmentDetails");
+		const environmentStatus = document.querySelector("#environmentStatus");
+		const environment = { chromeVersion: "unknown", operatingSystem: "unknown" };
+		const panelsRoot = document.querySelector("#runPanels");
+		const panelElements = [];
+
+		function recordKey(mode, destination) {
+			return JSON.stringify([environment.chromeVersion, environment.operatingSystem, mode, destination]);
+		}
+
+		function readStoredState(key) {
+			try {
+				return JSON.parse(localStorage.getItem(key) ?? "{}");
+			} catch {
+				return {};
+			}
+		}
+
+		function loadState() {
+			if (localStorage.getItem(storageKey) !== null)
+				return readStoredState(storageKey);
+
+			const legacy = readStoredState(legacyStorageKey);
+			const migrated = {};
+			for (const [key, record] of Object.entries(legacy)) {
+				const [chromeVersion, operatingSystem, mode, destination] = JSON.parse(key);
+				const isUrlPanel = mode === "Off" || mode === "On";
+				const isLegacyUrlResult = isUrlPanel && (destination === "Extension clipboard" || destination === "Text editor");
+				if (!isLegacyUrlResult)
+					continue;
+
+				const targetKey = JSON.stringify([chromeVersion, operatingSystem, mode, "Extension clipboard output"]);
+				const target = migrated[targetKey] ?? { values: {}, overrides: {}, notes: "" };
+				Object.assign(target.values, record.values ?? {});
+				if (record.notes)
+					target.notes = [target.notes, record.notes].filter(Boolean).join("\n");
+				migrated[targetKey] = target;
+			}
+
+			saveState(migrated);
+			return migrated;
+		}
+
+		function saveState(state) {
+			localStorage.setItem(storageKey, JSON.stringify(state));
+		}
+
+		async function detectEnvironment() {
+			const userAgent = navigator.userAgent;
+			let chromeVersion = userAgent.match(/(?:Chrome|Chromium)\/([\d.]+)/)?.[1] ?? "Unknown";
+			let operatingSystem = navigator.userAgentData?.platform ?? navigator.platform ?? "Unknown";
+			let source = "user-agent fallback";
+
+			if (navigator.userAgentData?.getHighEntropyValues) {
+				try {
+					const details = await navigator.userAgentData.getHighEntropyValues(["fullVersionList", "platformVersion"]);
+					const chromeBrand = details.fullVersionList.find(brand => /^(Google Chrome|Chromium)$/.test(brand.brand));
+					if (chromeBrand)
+						chromeVersion = chromeBrand.version;
+					if (details.platformVersion)
+						operatingSystem = `${operatingSystem} ${details.platformVersion}`;
+					source = "Chrome high-entropy user-agent data";
+				} catch (error) {
+					console.warn("Could not read detailed browser version data; using the available user-agent values.", error);
+				}
+			}
+
+			environment.chromeVersion = chromeVersion;
+			environment.operatingSystem = operatingSystem;
+			environmentDetails.textContent = `Chrome ${chromeVersion}; ${operatingSystem}`;
+			environmentStatus.textContent = `(${source})`;
+		}
+
+		function fixtureUrl(item) {
+			const encodedTitle = encodeURIComponent(`${item.name} keycap`);
+			return new URL(`/${encodedTitle}?case=${encodeURIComponent(item.name)}&value=${item.encoded}`, location.href);
+		}
+
+		function implementationResult(item, mode) {
+			const url = fixtureUrl(item).href;
+			return mode === "On" ? safeDecodeUrl(url) : url;
+		}
+
+		function inferJudgment(item, observed, mode) {
+			if (!observed)
+				return "not-recorded";
+			if (observed === implementationResult(item, mode))
+				return "implementation-result";
+			if (observed.includes(item.direct))
+				return "direct-text-only";
+			if (observed.includes(item.encoded))
+				return "encoded-input";
+			return "other";
+		}
+
+		function createCell(value) {
+			const cell = document.createElement("td");
+			cell.textContent = value;
+			return cell;
+		}
+
+		function createPanel(definition) {
+			const panel = document.createElement("section");
+			panel.className = "run-card";
+			panel.dataset.mode = definition.mode;
+			panel.dataset.destination = definition.destination;
+
+			const heading = document.createElement("h2");
+			heading.textContent = definition.title;
+			const instructions = document.createElement("ol");
+			for (const step of definition.steps) {
+				const item = document.createElement("li");
+				item.textContent = step;
+				instructions.append(item);
+			}
+			panel.append(heading, instructions);
+
+			const controls = document.createElement("div");
+			controls.className = "run-controls";
+			if (definition.readClipboard) {
+				const readButton = document.createElement("button");
+				readButton.type = "button";
+				readButton.className = "read-clipboard";
+				readButton.textContent = "Read clipboard";
+				controls.append(readButton);
+			}
+			const clearButton = document.createElement("button");
+			clearButton.type = "button";
+			clearButton.className = "clear-record";
+			clearButton.textContent = "Clear this panel's record";
+			controls.append(clearButton);
+			panel.append(controls);
+
+			const status = document.createElement("p");
+			status.className = "status";
+			status.setAttribute("role", "status");
+			status.setAttribute("aria-live", "polite");
+			panel.append(status);
+
+			const table = document.createElement("table");
+			const head = document.createElement("thead");
+			const headerRow = document.createElement("tr");
+			const headers = ["Case", "Encoded value", "Direct text", "Expected full URL", "Clipboard result", "Automatic judgment", "Override"];
+			for (const text of headers) {
+				const cell = document.createElement("th");
+				cell.textContent = text;
+				headerRow.append(cell);
+			}
+			head.append(headerRow);
+			const body = document.createElement("tbody");
+			body.className = "results";
+			table.append(head, body);
+			const tableContainer = document.createElement("div");
+			tableContainer.className = "table-container";
+			tableContainer.append(table);
+			panel.append(tableContainer);
+
+			const notesLabel = document.createElement("label");
+			notesLabel.textContent = "Additional notes (optional) ";
+			const notes = document.createElement("textarea");
+			notes.className = "notes";
+			notes.placeholder = "Record an unexpected result or relevant detail.";
+			notesLabel.append(notes);
+			panel.append(notesLabel);
+			panelsRoot.append(panel);
+			panelElements.push({ panel, definition });
+			return panel;
+		}
+
+		function renderPanel(panel, definition) {
+			const key = recordKey(definition.mode, definition.destination);
+			const record = loadState()[key] ?? { values: {}, overrides: {}, notes: "" };
+			const notes = panel.querySelector(".notes");
+			if (document.activeElement !== notes)
+				notes.value = record.notes ?? "";
+
+			const tbody = panel.querySelector(".results");
+			tbody.replaceChildren();
+			for (const item of cases) {
+				const row = document.createElement("tr");
+				const observed = record.values?.[item.name] ?? "";
+				const judgmentCell = createCell(inferJudgment(item, observed, definition.mode));
+				row.append(
+					createCell(item.name),
+					createCell(item.encoded),
+					createCell(item.direct),
+					createCell(implementationResult(item, definition.mode)),
+					createCell(observed),
+					judgmentCell,
+				);
+
+				const override = document.createElement("select");
+				for (const judgment of judgments) {
+					const option = document.createElement("option");
+					option.value = judgment;
+					option.textContent = judgment;
+					option.selected = judgment === (record.overrides?.[item.name] || inferJudgment(item, observed, definition.mode));
+					override.append(option);
+				}
+				override.addEventListener("change", () => {
+					const state = loadState();
+					const current = state[key] ?? { values: {}, overrides: {}, notes: "" };
+					current.overrides ??= {};
+					if (override.value === "not-recorded")
+						delete current.overrides[item.name];
+					else
+						current.overrides[item.name] = override.value;
+					state[key] = current;
+					saveState(state);
+					renderPanel(panel, definition);
+				});
+				const overrideCell = document.createElement("td");
+				overrideCell.append(override);
+				row.append(overrideCell);
+				tbody.append(row);
+			}
+			renderStatus(panel, record);
+		}
+
+		function renderStatus(panel, record) {
+			const count = cases.filter(item => Boolean(record.values?.[item.name])).length;
+			const status = panel.querySelector(".status");
+			status.textContent = `${count}/3 rows recorded.`;
+			status.className = `status ${count === 3 ? "complete" : "incomplete"}`;
+		}
+
+		async function readClipboard(panel, definition) {
+			const status = panel.querySelector(".status");
+			try {
+				if (!navigator.clipboard?.readText)
+					throw new Error("Clipboard read is unavailable in this browser context.");
+				const text = await navigator.clipboard.readText();
+				const lines = text.replace(/\r\n?/g, "\n").split("\n").filter(line => line.length > 0);
+				if (lines.length !== cases.length) {
+					status.textContent = `Clipboard contains ${lines.length} non-empty lines; expected 3. Copy exactly the three case results, one per line.`;
+					status.className = "status incomplete";
+					return;
+				}
+				const ordered = lines.every((line, index) => {
+					try {
+						const actualUrl = new URL(line);
+						const expectedUrl = fixtureUrl(cases[index]);
+						return actualUrl.origin === expectedUrl.origin
+							&& actualUrl.pathname === expectedUrl.pathname
+							&& actualUrl.searchParams.get("case") === cases[index].name;
+					} catch {
+						return false;
+					}
+				});
+				if (!ordered) {
+					status.textContent = "The clipboard does not contain the hash, asterisk, and digit fixture URLs in that order. No results were saved.";
+					status.className = "status incomplete";
+					return;
+				}
+				const state = loadState();
+				const key = recordKey(definition.mode, definition.destination);
+				const current = state[key] ?? { values: {}, overrides: {}, notes: "" };
+				current.values ??= {};
+				cases.forEach((item, index) => current.values[item.name] = lines[index]);
+				state[key] = current;
+				saveState(state);
+				renderPanel(panel, definition);
+			} catch (error) {
+				status.textContent = `Clipboard read failed: ${error.message || error}`;
+				status.className = "status incomplete";
+			}
+		}
+
+		function clearPanel(panel, definition) {
+			if (!confirm(`Clear the saved ${definition.title} record?`))
+				return;
+			const state = loadState();
+			delete state[recordKey(definition.mode, definition.destination)];
+			saveState(state);
+			renderPanel(panel, definition);
+		}
+
+		function createPanels() {
+			for (const definition of panelDefinitions) {
+				const panel = createPanel(definition);
+				panel.querySelector(".read-clipboard")?.addEventListener("click", () => readClipboard(panel, definition));
+				panel.querySelector(".clear-record").addEventListener("click", () => clearPanel(panel, definition));
+				panel.querySelector(".notes").addEventListener("input", event => {
+					const state = loadState();
+					const key = recordKey(definition.mode, definition.destination);
+					const current = state[key] ?? { values: {}, overrides: {}, notes: "" };
+					current.notes = event.target.value;
+					state[key] = current;
+					saveState(state);
+				});
+				renderPanel(panel, definition);
+			}
+		}
+
+		function savedResults() {
+			const output = [];
+			for (const [key, record] of Object.entries(loadState())) {
+				const [version, operatingSystem, mode, destination] = JSON.parse(key);
+				for (const item of cases) {
+					const observed = record.values?.[item.name] ?? "";
+					if (!observed && !record.notes)
+						continue;
+					output.push({
+						chromeVersion: version,
+						operatingSystem,
+						decodeUrls: mode,
+						destination,
+						case: item.name,
+						encodedInput: item.encoded,
+						directText: item.direct,
+						implementationResult: implementationResult(item, mode),
+						observed,
+						judgment: record.overrides?.[item.name] || inferJudgment(item, observed, mode),
+						notes: record.notes ?? "",
+					});
+				}
+			}
+			return output;
+		}
+
+		function markdownOutput() {
+			const lines = [
+				"# Keycap decoding verification results",
+				"",
+				"| Chrome | Operating system | Decode URLs | Destination | Case | Encoded input | Direct text | Expected result | Clipboard result | Judgment | Notes |",
+				"|---|---|---|---|---|---|---|---|---|---|---|",
+			];
+			for (const result of savedResults()) {
+				const escape = value => String(value ?? "").replaceAll("|", "\\|").replaceAll("\r", "\\r").replaceAll("\n", "\\n");
+				lines.push(`| ${escape(result.chromeVersion)} | ${escape(result.operatingSystem)} | ${escape(result.decodeUrls)} | ${escape(result.destination)} | ${escape(result.case)} | ${escape(result.encodedInput)} | ${escape(result.directText)} | ${escape(result.implementationResult)} | ${escape(result.observed)} | ${escape(result.judgment)} | ${escape(result.notes)} |`);
+			}
+			return `${lines.join("\n")}\n`;
+		}
+
+		function jsonOutput() {
+			return `${JSON.stringify(savedResults(), null, 2)}\n`;
+		}
+
+		document.querySelector("#generateMarkdown").addEventListener("click", () => {
+			document.querySelector("#resultOutput").value = markdownOutput();
+		});
+		document.querySelector("#generateJson").addEventListener("click", () => {
+			document.querySelector("#resultOutput").value = jsonOutput();
+		});
+		document.querySelector("#copyOutput").addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText(document.querySelector("#resultOutput").value);
+			} catch (error) {
+				alert(`Copy failed: ${error.message || error}`);
+			}
+		});
+		document.querySelector("#downloadOutput").addEventListener("click", () => {
+			const blob = new Blob([jsonOutput()], { type: "application/json;charset=utf-8" });
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = "keycap-decoding-results.json";
+			anchor.click();
+			URL.revokeObjectURL(url);
+		});
+
+		detectEnvironment().then(createPanels).catch(error => {
+			console.error("Could not detect the test environment.", error);
+			environmentStatus.textContent = "(Detection failed; result keys use unknown environment values.)";
+			createPanels();
+		});
+	</script>
+</body>
+</html>
