@@ -5,6 +5,7 @@ Quick copy and popup clipboard paths.
 
 The script is for development and release verification. It is not included in
 the extension package and does not change the extension.
+Run the commands in this document from the repository root unless stated otherwise.
 
 ## Prerequisites
 
@@ -17,7 +18,7 @@ the extension package and does not change the extension.
 ## Verify Chrome's Clipboard API independently
 
 ```powershell
-node scripts/verify-copy-paths.mjs --api-probe
+node poc/clipboard/verify-copy-paths.mjs --api-probe
 ```
 
 When verifying the extension, `navigator.clipboard.writeText()` can fail in Chrome's offscreen document, causing the extension to fall back to `execCommand("copy")`.
@@ -41,7 +42,7 @@ Therefore, these results match the behavior of Chrome's Windows Clipboard API pa
 Run the verification with the fixed HTML fixtures:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
+node poc/clipboard/verify-copy-paths.mjs --check --method both --report copy-verification.json
 ```
 
 The script starts a temporary server on `127.0.0.1:41739` and opens two tabs:
@@ -88,7 +89,7 @@ before running the check:
 From the repository root, list the expected output for all nine formats:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --list
+node poc/clipboard/verify-copy-paths.mjs --list
 ```
 
 Each format is printed with its expected Windows clipboard text:
@@ -104,8 +105,8 @@ the plain-text clipboard representation using CRLF.
 The matrix can be narrowed:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --list --format csv
-node scripts/verify-copy-paths.mjs --list --format json
+node poc/clipboard/verify-copy-paths.mjs --list --format csv
+node poc/clipboard/verify-copy-paths.mjs --list --format json
 ```
 
 Supported formats are `url`, `csv`, `tsv`, `json`, `markdown-link`,
@@ -129,7 +130,7 @@ ANSI colors are disabled automatically when output is redirected or when the
 `NO_COLOR` environment variable is set. They can also be disabled explicitly:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --list --no-color
+node poc/clipboard/verify-copy-paths.mjs --list --no-color
 ```
 
 ## Run interactive verification
@@ -137,7 +138,7 @@ node scripts/verify-copy-paths.mjs --list --no-color
 Run all Quick copy and Popup copy cases:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
+node poc/clipboard/verify-copy-paths.mjs --check --method both --report copy-verification.json
 ```
 
 The script uses each format as a setup block and the copy routes as the small
@@ -182,7 +183,7 @@ a nonzero status when one or more cases fail.
 Use `--report` to save machine-readable results:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
+node poc/clipboard/verify-copy-paths.mjs --check --method both --report copy-verification.json
 ```
 
 The report contains source-route self-checks and the complete case results,
@@ -193,12 +194,12 @@ including expected text, actual text, and pass/fail status.
 Check one copy route:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --check --method quick
-node scripts/verify-copy-paths.mjs --check --method popup
+node poc/clipboard/verify-copy-paths.mjs --check --method quick
+node poc/clipboard/verify-copy-paths.mjs --check --method popup
 ```
 
 Check one format:
 
 ```powershell
-node scripts/verify-copy-paths.mjs --check --method both --format csv
+node poc/clipboard/verify-copy-paths.mjs --check --method both --format csv
 ```

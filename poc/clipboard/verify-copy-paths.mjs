@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import http from 'node:http';
-import { formatUrlList } from '../src/shared/formatter.js';
+import { formatUrlList } from '../../src/shared/formatter.js';
 
 const formats = [
 	'url',
@@ -220,10 +220,10 @@ function readWindowsClipboard() {
 }
 
 function selfCheck() {
-	const popupSource = readFileSync(new URL('../src/popup/popup.js', import.meta.url), 'utf8');
-	const backgroundSource = readFileSync(new URL('../src/background/service-worker.js', import.meta.url), 'utf8');
-	const offscreenSource = readFileSync(new URL('../src/offscreen/offscreen.js', import.meta.url), 'utf8');
-	const formatterSource = readFileSync(new URL('../src/shared/formatter.js', import.meta.url), 'utf8');
+	const popupSource = readFileSync(new URL('../../src/popup/popup.js', import.meta.url), 'utf8');
+	const backgroundSource = readFileSync(new URL('../../src/background/service-worker.js', import.meta.url), 'utf8');
+	const offscreenSource = readFileSync(new URL('../../src/offscreen/offscreen.js', import.meta.url), 'utf8');
+	const formatterSource = readFileSync(new URL('../../src/shared/formatter.js', import.meta.url), 'utf8');
 	const checks = [
 		['Popup route uses Service Worker copy', popupSource.includes('type: "copy-text"')],
 		['Popup route does not call clipboard directly', !popupSource.includes('navigator.clipboard.writeText')],
@@ -416,6 +416,8 @@ async function runClipboardApiProbe() {
 if (isHelpMode) {
 	console.log(`Clipboard verification script
 
+Examples assume the repository root is the current directory.
+
 Commands:
   --list
       Show the expected clipboard text for every selected format.
@@ -444,14 +446,14 @@ and FAIL is red. NO_COLOR or a redirected output stream disables colors
 automatically.
 
 Examples:
-  node scripts/verify-copy-paths.mjs --list
-  node scripts/verify-copy-paths.mjs --check --method both
-  node scripts/verify-copy-paths.mjs --api-probe
-  node scripts/verify-copy-paths.mjs --check --method quick --format csv
-  node scripts/verify-copy-paths.mjs --check --method both --report copy-verification.json
+  node poc/clipboard/verify-copy-paths.mjs --list
+  node poc/clipboard/verify-copy-paths.mjs --check --method both
+  node poc/clipboard/verify-copy-paths.mjs --api-probe
+  node poc/clipboard/verify-copy-paths.mjs --check --method quick --format csv
+  node poc/clipboard/verify-copy-paths.mjs --check --method both --report copy-verification.json
 
 Full instructions:
-  docs/poc/CLIPBOARD_VERIFICATION.md`);
+  poc/clipboard/CLIPBOARD_VERIFICATION.md`);
 } else if (isApiProbeMode) {
 	await runClipboardApiProbe();
 } else if (isListMode) {
