@@ -65,7 +65,7 @@ const FORMATTERS = {
 		prefix: "| title | url |\n| --- | --- |\n",
 		formatItem: ({ title, url }) => `| ${title} | ${url} |\n`,
 		defaultTitle: "Untitled",
-		escapers: { title: escapeMarkdownTableCell, url: encodeMarkdownLinkURL },
+		escapers: { title: escapeMarkdownTableCell, url: encodeMarkdownTableURL },
 	},
 	"html-link": {
 		formatItem: ({ title, url }) => `<a href="${url}">${title}</a>\n`,
@@ -296,14 +296,39 @@ function escapeHtmlAttribute(value) {
  * @returns {string} エンコード後のURL文字列。
  */
 function encodeMarkdownLinkURL(url) {
-	return String(url ?? "")
-		.replace(/\s/g, "%20")
-		.replace(/\\/g, "%5C")
-		.replace(/\(/g, "%28")
-		.replace(/\)/g, "%29")
-		.replace(/</g, "%3C")
-		.replace(/>/g, "%3E")
-		.replace(/\|/g, "%7C");
+	const text = String(url ?? "");
+	const unmatched = getUnmatchedMarkdownParentheses(text);
+	let result = "";
+
+	for (let index = 0; index < text.length; index++) {
+		const character = text[index];
+		const code = character.charCodeAt(0);
+
+		if (character === "&" && isEntityShapedSequence(text, index)) {
+			result += "&#38;";
+		} else if (character === "\\" ||
+			character === "<" ||
+			character === ">" ||
+			character === " " ||
+			(code <= 0x1f || code === 0x7f) ||
+			unmatched.has(index)) {
+			result += `&#${code};`;
+		} else {
+			result += character;
+		}
+	}
+
+	return result;
+}
+
+/**
+ * Markdownテーブルセル内のURLをエスケープする。
+ *
+ * @param {string} url URL文字列。
+ * @returns {string} エスケープ後のURL文字列。
+ */
+function encodeMarkdownTableURL(url) {
+	return encodeMarkdownLinkURL(url).replaceAll("|", "&#124;");
 }
 
 /**
@@ -313,10 +338,31 @@ function encodeMarkdownLinkURL(url) {
  * @returns {string} エスケープ後のタイトル文字列。
  */
 function escapeMarkdownLinkText(title) {
-	return String(title ?? "")
-		.replace(/\\/g, "\\\\")
-		.replace(/([`*[\]<>~&])/g, "\\$1")
-		.replace(/_/g, "&#95;");
+	let result = "";
+	const text = String(title ?? "");
+
+	for (let index = 0; index < text.length; index++) {
+		const character = text[index];
+		if (character === "&" && isEntityShapedSequence(text, index)) {
+			result += "&#38;";
+		} else if (character === "\\" ||
+			character === "`" ||
+			character === "*" ||
+			character === "_" ||
+			character === "[" ||
+			character === "]" ||
+			character === "<" ||
+			character === ">" ||
+			character === "~" ||
+			character === "\r" ||
+			character === "\n") {
+			result += `&#${character.charCodeAt(0)};`;
+		} else {
+			result += character;
+		}
+	}
+
+	return result;
 }
 
 /**
@@ -327,6 +373,54 @@ function escapeMarkdownLinkText(title) {
  */
 function escapeMarkdownTableCell(value) {
 	return escapeMarkdownLinkText(value)
-		.replace(/\|/g, "\\|")
-		.replace(/\r\n|\r|\n/g, "<br>");
+		.replaceAll("|", "&#124;");
+}
+
+/**
+ * 指定位置からentity-shaped sequenceが始まるか判定する。
+ *
+ * @param {string} text 対象文字列。
+ * @param {number} index 判定位置。
+ * @returns {boolean} entity-shaped sequenceの場合 true。
+ */
+function isEntityShapedSequence(text, index) {
+	return /^&(?:[A-Za-z][A-Za-z0-9]*;|#[0-9]+;|#[xX][0-9A-Fa-f]+;)/.test(text.slice(index));
+}
+
+/**
+ * Markdownリンクの未対応括弧位置を取得する。
+ *
+ * @param {string} url URL文字列。
+ * @returns {Set<number>} 未対応括弧の文字位置。
+ */
+function getUnmatchedMarkdownParentheses(url) {
+	const unmatched = new Set();
+	const stack = [];
+
+	for (let index = 0; index < url.length; index++) {
+		const character = url[index];
+		if (character === "(") {
+			if (stack.length >= 32) {
+				unmatched.add(index);
+				stack.push(-1);
+			} else {
+				stack.push(index);
+			}
+		} else if (character === ")") {
+			if (!stack.length) {
+				unmatched.add(index);
+			} else {
+				const opening = stack.pop();
+				if (opening === -1)
+					unmatched.add(index);
+			}
+		}
+	}
+
+	for (const index of stack) {
+		if (index !== -1)
+			unmatched.add(index);
+	}
+
+	return unmatched;
 }

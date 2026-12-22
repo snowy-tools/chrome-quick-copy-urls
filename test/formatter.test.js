@@ -55,11 +55,23 @@ test("Markdown formats escape title and URL special characters", () => {
 
 	assert.equal(
 		formatUrlList(tabs, "markdown-link"),
-		"[Alpha \\[Beta\\] \\\\ Gamma \\& \\<tag\\>](https://example.com/a%20%28b%29%5Cc%7Cd)\n",
+		"[Alpha &#91;Beta&#93; &#92; Gamma & &#60;tag&#62;](https://example.com/a&#32;(b)&#92;c|d)\n",
 	);
 	assert.equal(
 		formatUrlList(tabs, "markdown-table"),
-		"| title | url |\n| --- | --- |\n| Alpha \\[Beta\\] \\\\ Gamma \\& \\<tag\\> | https://example.com/a%20%28b%29%5Cc%7Cd |\n",
+		"| title | url |\n| --- | --- |\n| Alpha &#91;Beta&#93; &#92; Gamma & &#60;tag&#62; | https://example.com/a&#32;(b)&#92;c&#124;d |\n",
+	);
+});
+
+test("Markdown formats encode entity-shaped sequences and unmatched parentheses", () => {
+	const tabs = [
+		{ title: "AT&amp;T and Q&A", url: "https://example.com/?a=&lt;b" },
+		{ title: "A)b", url: "https://example.com/a)b" },
+	];
+
+	assert.equal(
+		formatUrlList(tabs, "markdown-link"),
+		"[AT&#38;amp;T and Q&A](https://example.com/?a=&#38;lt;b)\n[A)b](https://example.com/a&#41;b)\n",
 	);
 });
 
@@ -97,7 +109,7 @@ test("HTML formats escape HTML-sensitive title and URL characters", () => {
 
 	assert.equal(
 		formatUrlList(tabs, "html-link"),
-		'<a href="https://example.com/?a=1&amp;b=&lt;two&gt;&quot;three&quot;\'four\'"&gt;Alpha &amp; &lt;Beta&gt; "Gamma" \'Delta\'</a>\n',
+		'<a href="https://example.com/?a=1&amp;b=&lt;two&gt;&quot;three&quot;\'four\'">Alpha &amp; &lt;Beta&gt; "Gamma" \'Delta\'</a>\n',
 	);
 });
 
@@ -106,7 +118,7 @@ test("Markdown table escapes cell delimiters and line breaks", () => {
 
 	assert.equal(
 		formatUrlList(tabs, "markdown-table"),
-		"| title | url |\n| --- | --- |\n| Alpha\\|Beta<br>Gamma | https://example.com/row |\n",
+		"| title | url |\n| --- | --- |\n| Alpha&#124;Beta&#13;&#10;Gamma | https://example.com/row |\n",
 	);
 });
 
