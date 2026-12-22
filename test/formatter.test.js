@@ -113,6 +113,22 @@ test("HTML formats escape HTML-sensitive title and URL characters", () => {
 	);
 });
 
+test("HTML formats encode URL controls and title line breaks", () => {
+	const tabs = [{
+		title: "Alpha\r\nBeta",
+		url: "https://example.com/\u0000A\u001fB\u007fC\r\nD",
+	}];
+
+	assert.equal(
+		formatUrlList(tabs, "html-link"),
+		'<a href="https://example.com/&#0;A&#31;B&#127;C&#13;&#10;D">Alpha&#13;&#10;Beta</a>\n',
+	);
+	assert.equal(
+		formatUrlList(tabs, "html-list"),
+		"<ul>\n\t<li><a href=\"https://example.com/&#0;A&#31;B&#127;C&#13;&#10;D\">Alpha&#13;&#10;Beta</a></li>\n</ul>\n",
+	);
+});
+
 test("Markdown table escapes cell delimiters and line breaks", () => {
 	const tabs = [{ title: "Alpha|Beta\r\nGamma", url: "https://example.com/row" }];
 

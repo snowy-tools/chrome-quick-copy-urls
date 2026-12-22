@@ -269,10 +269,25 @@ function escapeDelimitedCell(value, delimiter) {
  * @returns {string} エスケープ済み文字列。
  */
 function escapeHtmlText(value) {
-	return String(value ?? "")
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;");
+	let result = "";
+	const text = String(value ?? "");
+
+	for (const character of text) {
+		if (character === "&")
+			result += "&amp;";
+		else if (character === "<")
+			result += "&lt;";
+		else if (character === ">")
+			result += "&gt;";
+		else if (character === "\r")
+			result += "&#13;";
+		else if (character === "\n")
+			result += "&#10;";
+		else
+			result += character;
+	}
+
+	return result;
 }
 
 /**
@@ -282,11 +297,26 @@ function escapeHtmlText(value) {
  * @returns {string} エスケープ済み文字列。
  */
 function escapeHtmlAttribute(value) {
-	return String(value ?? "")
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;");
+	let result = "";
+	const text = String(value ?? "");
+
+	for (const character of text) {
+		const code = character.charCodeAt(0);
+		if (character === "&")
+			result += "&amp;";
+		else if (character === "<")
+			result += "&lt;";
+		else if (character === ">")
+			result += "&gt;";
+		else if (character === '"')
+			result += "&quot;";
+		else if (code <= 0x1f || code === 0x7f)
+			result += `&#${code};`;
+		else
+			result += character;
+	}
+
+	return result;
 }
 
 /**
