@@ -42,10 +42,13 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		const normalizedUrl = decodeUrls
 			? safeDecodeUrl(normalizeUrl(trimmedUrl) ?? trimmedUrl)
 			: (normalizeUrl(trimmedUrl) ?? trimmedUrl);
+		const outputUrl = preserveUrls
+			? (decodeUrls ? safeDecodeUrl(rawUrl) : rawUrl)
+			: normalizedUrl;
 		
 		// 完全一致を基本にし、空URLも重複比較に含める。
 		if (filterDuplicateUrls) {
-			const comparisonUrl = preserveUrls ? rawUrl : normalizedUrl;
+			const comparisonUrl = outputUrl;
 			const key = duplicateHexCase
 				? normalizeDuplicateHexCase(comparisonUrl)
 				: comparisonUrl;
@@ -59,7 +62,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		result.push({
 			id: tab.id ?? null,
 			title: tab.title ?? "",
-			url: preserveUrls ? rawUrl : normalizedUrl,
+			url: outputUrl,
 		});
 		
 		return result;

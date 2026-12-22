@@ -146,6 +146,43 @@ test("plain URL pass-through preserves whitespace and control characters", () =>
 	);
 });
 
+test("plain URL output applies decoding when enabled", () => {
+	const tabs = [
+		{ title: "Hash", url: "https://example.com/?value=%23%EF%B8%8F%E2%83%A3" },
+		{ title: "Asterisk", url: "https://example.com/?value=%2A%EF%B8%8F%E2%83%A3" },
+		{ title: "Digit", url: "https://example.com/?value=1%EF%B8%8F%E2%83%A3" },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: false,
+			decodeUrls: true,
+			preserveUrls: true,
+		}).map(tab => tab.url),
+		[
+			"https://example.com/?value=%23️⃣",
+			"https://example.com/?value=*️⃣",
+			"https://example.com/?value=1️⃣",
+		],
+	);
+});
+
+test("plain URL duplicate detection compares decoded output", () => {
+	const tabs = [
+		{ title: "Encoded", url: "https://example.com/?value=%2A" },
+		{ title: "Literal", url: "https://example.com/?value=*" },
+	];
+
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterDuplicateUrls: true,
+			decodeUrls: true,
+			preserveUrls: true,
+		}).map(tab => tab.title),
+		["Encoded"],
+	);
+});
+
 test("duplicate detection uses decoded URL values when decoding is enabled", () => {
 	const tabs = [
 		{ title: "Encoded", url: "https://example.com/a%20b" },
