@@ -6,7 +6,7 @@
 	"description": "Collect and copy URLs from open tabs fast and effortlessly.",
 	"homepage_url": "https://github.com/snowy-tools/chrome-quick-copy-urls",
 	"author": "Snowy Tools Software",
-	"minimum_chrome_version": "116",
+	"minimum_chrome_version": "127",
 	"permissions": [
 		"tabs",
 		"storage",

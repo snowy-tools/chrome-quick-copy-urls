@@ -547,7 +547,7 @@ Tab titles, URLs, processed records, manual edits, and Quick copy delivery data 
 
 The extension can be installed from the [Chrome Web Store](https://chromewebstore.google.com/detail/hlljojkfkmgeclcbjdkejlcllopienbk).
 
-The minimum supported Chrome version is the first version in which `chrome.action.openPopup` is available to general extensions (believed to be Chrome 127 or later; unverified). Chrome versions without this support are not supported. If the popup cannot be displayed, Quick copy copies the result and ends without falling back to another invocation behavior.
+The minimum supported Chrome version is 127, the first version in which `chrome.action.openPopup` is available to general extensions. Between Chrome 118 and 126, this API is available only to policy-installed extensions ([Chrome action API](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)). Chrome versions without this support are not supported. If the popup cannot be displayed, Quick copy copies the result and ends without falling back to another invocation behavior.
 
 The extension uses Manifest V3 and requests the following permissions:
 
