@@ -228,6 +228,13 @@ test("sortLines supports alphabetic and natural ordering", () => {
 	assert.deepEqual(sortLines(lines, "natural"), ["Item2", "item1", "item10"]);
 });
 
+test("standard sort uses case-sensitive UTF-16 code unit order", () => {
+	assert.deepEqual(
+		sortLines(["\u{10000}", "\uE000", "a", "A", "Z"], "alphabetic"),
+		["A", "Z", "a", "\u{10000}", "\uE000"],
+	);
+});
+
 test("natural sort compares numeric runs numerically and uses UTF-16 text order", () => {
 	assert.deepEqual(
 		sortLines(["a10", "A2", "a2", "a01", "a1"], "natural"),
