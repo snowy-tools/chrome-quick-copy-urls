@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Formula mitigation verification</title>
+	<style>
+		body { font-family: system-ui, sans-serif; margin: 24px; max-width: 1100px; }
+		table { border-collapse: collapse; margin-bottom: 16px; }
+		th, td { border: 1px solid #aaa; padding: 6px 8px; }
+		th { background: #f3f3f3; }
+		textarea { box-sizing: border-box; width: 100%; font-family: monospace; }
+		button, select, input { margin: 2px; }
+		.controls { margin-bottom: 16px; }
+		.status { margin-top: 12px; }
+		.generated { height: 180px; }
+		.paste { height: 220px; }
+		.output { height: 260px; }
+		.summary-grid { width: 100%; }
+		.saved-combinations { margin: 8px 0 16px; }
+		summary { margin-bottom: 8px; }
+		.incomplete { color: #a00; }
+		.complete { color: #070; }
+	</style>
+</head>
+<body>
+	<h1>Formula mitigation verification</h1>
+	<p>Copy the sample, paste it into a spreadsheet, then paste the visible two-column result back here. Individual result fields are inferred automatically.</p>
+	<table>
+		<thead>
+			<tr><th>Case</th><th>Title source</th><th>URL source</th></tr>
+		</thead>
+		<tbody id="cases"></tbody>
+	</table>
+	<div class="controls">
+		<label>Application
+			<select id="application">
+				<option value="Excel">Excel</option>
+				<option value="Google Sheets">Google スプレッドシート</option>
+				<option value="LibreOffice Calc">LibreOffice Calc</option>
+			</select>
+		</label>
+		<label>Format
+			<select id="format">
+				<option value="TSV">TSV</option>
+				<option value="CSV">CSV</option>
+			</select>
+		</label>
+		<label>Mitigation
+			<select id="mitigation">
+				<option value="Off">Off</option>
+				<option value="On">On</option>
+			</select>
+		</label>
+		<label>Application version
+			<input type="text" id="applicationVersion" placeholder="Version or build">
+		</label>
+	</div>
+	<p class="controls">
+		<button type="button" id="copySample">Copy current sample</button>
+		<button type="button" id="downloadSample">Download current sample</button>
+		<button type="button" id="loadStored">Reload saved paste</button>
+		<button type="button" id="clearCurrent">Clear saved paste</button>
+	</p>
+	<p id="formatInstructions"></p>
+	<label for="generatedOutput">Generated output</label>
+	<textarea id="generatedOutput" class="generated" readonly></textarea>
+	<h2>Paste visible spreadsheet result</h2>
+	<p>Paste exactly the title and URL columns, without headers. Each row must correspond to: equals, plus, minus, at, tab, carriage return, normal.</p>
+	<textarea id="pastedResult" class="paste" placeholder="Paste 7 rows with 2 columns"></textarea>
+	<p id="completionStatus"></p>
+	<div class="saved-combinations" id="savedCombinations"></div>
+	<table class="summary-grid">
+		<thead>
+			<tr>
+				<th>Case</th>
+				<th>Field</th>
+				<th>Visible text</th>
+				<th>Judgment</th>
+				<th>Override</th>
+			</tr>
+		</thead>
+		<tbody id="summary"></tbody>
+	</table>
+	<div class="controls">
+		<button type="button" id="generateMarkdown">Generate Markdown (all saved combinations)</button>
+		<button type="button" id="generateJson">Generate JSON (all saved combinations)</button>
+		<button type="button" id="copyOutput">Copy result</button>
+		<button type="button" id="downloadOutput">Download result</button>
+	</div>
+	<label for="resultOutput">Recorded result</label>
+	<textarea id="resultOutput" class="output"></textarea>
+	<div class="status" id="status" role="status" aria-live="polite"></div>
+	<script>
+		const cases = [
+			["equals", "=SUM(1,1)", "=https://example.com/1"],
+			["plus", "+SUM(1,1)", "+https://example.com/1"],
+			["minus", "-SUM(1,1)", "-https://example.com/1"],
+			["at", "@SUM(1,1)", "@https://example.com/1"],
+			["tab", "\tTitle", "\thttps://example.com/1"],
+			["carriage", "\rTitle", "\rhttps://example.com/1"],
+			["normal", "Example title", "https://example.com/1"],
+		];
+		const judgments = [
+			"not-recorded",
+			"literal-text",
+			"formula-evaluated",
+			"apostrophe-hidden",
+			"apostrophe-visible",
+			"blank-or-error",
+			"other",
+		];
+		const storageKey = "formula-mitigation-verification-v3";
+		const applicationElement = document.querySelector("#application");
+		const formatElement = document.querySelector("#format");
+		const mitigationElement = document.querySelector("#mitigation");
+		const versionElement = document.querySelector("#applicationVersion");
+		const pastedResultElement = document.querySelector("#pastedResult");
+		const summaryElement = document.querySelector("#summary");
+
+		for (const [name, title, url] of cases) {
+			const row = document.createElement("tr");
+			const nameCell = document.createElement("td");
+			const titleCell = document.createElement("td");
+			const urlCell = document.createElement("td");
+			nameCell.textContent = name;
+			titleCell.textContent = JSON.stringify(title);
+			urlCell.textContent = JSON.stringify(url);
+			row.append(nameCell, titleCell, urlCell);
+			document.querySelector("#cases").append(row);
+		}
+
+		function escapeDelimitedCell(value, delimiter) {
+			return /["\r\n]/.test(value) || value.includes(delimiter)
+				? `"${value.replaceAll('"', '""')}"`
+				: value;
+		}
+
+		function generate(delimiter, mitigate) {
+			return cases.map(([, title, url]) => {
+				const mitigatedTitle = mitigate && /^[=+\-@\t\r]/.test(title) ? `'${title}` : title;
+				const mitigatedUrl = mitigate && /^[=+\-@\t\r]/.test(url) ? `'${url}` : url;
+				return `${escapeDelimitedCell(mitigatedTitle, delimiter)}${delimiter}${escapeDelimitedCell(mitigatedUrl, delimiter)}`;
+			}).join("\n") + "\n";
+		}
+
+		function selectedPrefix() {
+			return `${applicationElement.value}|${formatElement.value}|${mitigationElement.value}|${versionElement.value}`;
+		}
+
+		function loadStoredState() {
+			try {
+				return JSON.parse(localStorage.getItem(storageKey) ?? "{}");
+			} catch {
+				return {};
+			}
+		}
+
+		function saveStoredState(state) {
+			localStorage.setItem(storageKey, JSON.stringify(state));
+		}
+
+		function stateKey() {
+			return selectedPrefix();
+		}
+
+		function detectClipboardDelimiter(value, selectedFormat) {
+			let quoted = false;
+			let tabCount = 0;
+			let commaCount = 0;
+			for (let i = 0; i < value.length; i++) {
+				const character = value[i];
+				if (character === '"') {
+					if (quoted && value[i + 1] === '"') {
+						i++;
+					} else {
+						quoted = !quoted;
+					}
+				} else if (!quoted) {
+					if (character === "\t")
+						tabCount++;
+					else if (character === ",")
+						commaCount++;
+				}
+			}
+			if (tabCount > 0)
+				return "\t";
+			if (commaCount > 0)
+				return ",";
+			return selectedFormat === "TSV" ? "\t" : ",";
+		}
+
+		function parsePastedResult(text, selectedFormat = formatElement.value) {
+			const value = String(text ?? "");
+			const delimiter = detectClipboardDelimiter(value, selectedFormat);
+			const rows = [];
+			let row = [];
+			let cell = "";
+			let quoted = false;
+
+			for (let i = 0; i < value.length; i++) {
+				const character = value[i];
+				if (character === '"') {
+					if (quoted && value[i + 1] === '"') {
+						cell += '"';
+						i++;
+					} else {
+						quoted = !quoted;
+					}
+				} else if (character === delimiter && !quoted) {
+					row.push(cell);
+					cell = "";
+				} else if ((character === "\n" || character === "\r") && !quoted) {
+					if (character === "\r" && value[i + 1] === "\n")
+						i++;
+					row.push(cell);
+					cell = "";
+					if (row.some(valueInRow => valueInRow !== ""))
+						rows.push(row);
+					row = [];
+				} else {
+					if (quoted && character === "\r") {
+						if (value[i + 1] === "\n")
+							i++;
+						cell += "\n";
+					} else if (quoted && character === "\n") {
+						cell += "\n";
+					} else {
+					cell += character;
+					}
+				}
+			}
+			if (cell !== "" || row.length > 0)
+				row.push(cell);
+			if (row.length > 0 && row.some(valueInRow => valueInRow !== ""))
+				rows.push(row);
+			return rows;
+		}
+
+		function stripLeadingApostrophe(value) {
+			return value.startsWith("'") ? value.slice(1) : value;
+		}
+
+		function inferJudgment(source, visible, mitigation) {
+			const sourceWithoutApostrophe = stripLeadingApostrophe(source);
+			if (visible === "")
+				return "blank-or-error";
+			if (mitigation === "On") {
+				if (visible.startsWith("'"))
+					return "apostrophe-visible";
+				if (/^[=+\-@\t\r]/.test(sourceWithoutApostrophe) && visible === sourceWithoutApostrophe)
+					return "apostrophe-hidden";
+			}
+			if (/^[=+\-@]/.test(sourceWithoutApostrophe) && visible !== sourceWithoutApostrophe)
+				return "formula-evaluated";
+			if (visible === sourceWithoutApostrophe)
+				return "literal-text";
+			if (visible === source)
+				return "literal-text";
+			return "other";
+		}
+
+		function currentRows() {
+			const rows = parsePastedResult(pastedResultElement.value);
+			const state = loadStoredState();
+			const overrides = state[stateKey()]?.overrides ?? {};
+			const output = [];
+			let recorded = 0;
+			for (let index = 0; index < cases.length; index++) {
+				const [caseName, title, url] = cases[index];
+				for (const field of ["title", "url"]) {
+					const source = field === "title" ? title : url;
+					const visible = rows[index]?.[field === "title" ? 0 : 1] ?? "";
+					const inferred = inferJudgment(source, visible, mitigationElement.value);
+					const overrideKey = `${caseName}|${field}`;
+					const judgment = overrides[overrideKey] || inferred;
+					if (visible !== "" || judgment !== "not-recorded")
+						recorded++;
+					output.push({
+						case: caseName,
+						field,
+						source,
+						visible,
+						judgment,
+					});
+				}
+			}
+			return { output, recorded };
+		}
+
+		function renderSummary() {
+			summaryElement.replaceChildren();
+			const state = loadStoredState();
+			const overrides = state[stateKey()]?.overrides ?? {};
+			const { output, recorded } = currentRows();
+			for (const result of output) {
+				const row = document.createElement("tr");
+				const overrideKey = `${result.case}|${result.field}`;
+				const judgmentSelect = document.createElement("select");
+				for (const judgment of judgments) {
+					const option = document.createElement("option");
+					option.value = judgment;
+					option.textContent = judgment;
+					option.selected = judgment === (overrides[overrideKey] || result.judgment);
+					judgmentSelect.append(option);
+				}
+				judgmentSelect.addEventListener("change", () => {
+					const currentState = loadStoredState();
+					const current = currentState[stateKey()] ?? { paste: "", overrides: {} };
+					current.overrides ??= {};
+					if (judgmentSelect.value === "not-recorded")
+						delete current.overrides[overrideKey];
+					else
+						current.overrides[overrideKey] = judgmentSelect.value;
+					currentState[stateKey()] = current;
+					saveStoredState(currentState);
+					renderSummary();
+				});
+				row.append(
+					createTextCell(result.case),
+					createTextCell(result.field),
+					createTextCell(JSON.stringify(result.visible)),
+					createTextCell(result.judgment),
+				);
+				const overrideCell = document.createElement("td");
+				overrideCell.append(judgmentSelect);
+				row.append(overrideCell);
+				summaryElement.append(row);
+			}
+			const status = document.querySelector("#completionStatus");
+			status.textContent = `${recorded}/14 fields have pasted or judged values.`;
+			status.className = recorded === 14 ? "complete" : "incomplete";
+			const parsedRows = parsePastedResult(pastedResultElement.value).length;
+			if (pastedResultElement.value) {
+				status.textContent += ` Parsed ${parsedRows}/7 rows.`;
+				status.className = recorded === 14 && parsedRows === 7 ? "complete" : "incomplete";
+			}
+			renderSavedCombinations();
+		}
+
+		function countPastedFields(paste, selectedFormat) {
+			const rows = parsePastedResult(paste, selectedFormat);
+			let count = 0;
+			for (let index = 0; index < 7; index++) {
+				if (rows[index]?.length >= 2) {
+					if (rows[index][0] !== "")
+						count++;
+					if (rows[index][1] !== "")
+						count++;
+				}
+			}
+			return count;
+		}
+
+		function renderSavedCombinations() {
+			const state = loadStoredState();
+			const container = document.querySelector("#savedCombinations");
+			const entries = Object.entries(state).filter(([, value]) => value?.paste);
+			if (entries.length === 0) {
+				container.textContent = "Saved combinations: 0";
+				return;
+			}
+			const lines = entries.map(([key, value]) => {
+				const [application, format, mitigation, version] = key.split("|");
+				const count = countPastedFields(value.paste, format);
+				const label = `${application} / ${format} / mitigation ${mitigation}${version ? ` / ${version}` : ""}`;
+				return `${label}: ${count}/14 fields`;
+			});
+			container.innerHTML = `<strong>Saved combinations: ${entries.length}</strong><br>${lines.join("<br>")}`;
+		}
+
+		function createTextCell(value) {
+			const cell = document.createElement("td");
+			cell.textContent = value;
+			return cell;
+		}
+
+		function updateGeneratedOutput() {
+			const delimiter = formatElement.value === "TSV" ? "\t" : ",";
+			document.querySelector("#generatedOutput").value = generate(delimiter, mitigationElement.value === "On");
+			const instructions = formatElement.value === "CSV"
+				? "CSV: do not paste the copied text directly. Download the CSV file and import it with the spreadsheet's text-import dialog. In Excel, use Data > Get Data or From Text/CSV and UTF-8. In Google Sheets, use File > Import > Upload. In LibreOffice Calc, open the CSV file and use the Text Import dialog."
+				: "TSV: copy the sample and paste it directly into the spreadsheet. If pasted TSV arrives in one column, use the spreadsheet's text-to-columns or text-import command with a tab delimiter.";
+			document.querySelector("#formatInstructions").textContent = instructions;
+		}
+
+		function saveCurrentPaste() {
+			const state = loadStoredState();
+			const current = state[stateKey()] ?? { paste: "", overrides: {} };
+			current.paste = pastedResultElement.value;
+			state[stateKey()] = current;
+			saveStoredState(state);
+		}
+
+		async function copyText(text) {
+			await navigator.clipboard.writeText(text);
+		}
+
+		function savedEntryOutput(key, value) {
+			const [application, format, mitigation, version] = key.split("|");
+			const rows = parsePastedResult(value.paste, format);
+			const overrides = value.overrides ?? {};
+			const output = [];
+			for (let index = 0; index < cases.length; index++) {
+				const [caseName, title, url] = cases[index];
+				for (const field of ["title", "url"]) {
+					const source = field === "title" ? title : url;
+					const visible = rows[index]?.[field === "title" ? 0 : 1] ?? "";
+					const overrideKey = `${caseName}|${field}`;
+					output.push({
+						application,
+						version,
+						format,
+						mitigation,
+						case: caseName,
+						field,
+						source,
+						visible,
+						judgment: overrides[overrideKey] || inferJudgment(source, visible, mitigation),
+					});
+				}
+			}
+			return output;
+		}
+
+		function markdownOutput() {
+			const lines = [
+				"# Formula mitigation verification results",
+				"",
+				"| Application | Version | Format | Mitigation | Case | Field | Source | Visible | Judgment |",
+				"|---|---|---|---|---|---|---|---|---|",
+			];
+			const state = loadStoredState();
+			for (const [key, value] of Object.entries(state)) {
+				if (!value.paste)
+					continue;
+				for (const result of savedEntryOutput(key, value)) {
+					const escape = item => String(item ?? "").replaceAll("|", "\\|").replaceAll("\r", "\\r").replaceAll("\n", "\\n");
+					lines.push(`| ${escape(result.application)} | ${escape(result.version)} | ${escape(result.format)} | ${escape(result.mitigation)} | ${escape(result.case)} | ${escape(result.field)} | ${escape(result.source)} | ${escape(result.visible)} | ${escape(result.judgment)} |`);
+				}
+			}
+			return `${lines.join("\n")}\n`;
+		}
+
+		function jsonOutput() {
+			const output = [];
+			const state = loadStoredState();
+			for (const [key, value] of Object.entries(state)) {
+				if (!value.paste)
+					continue;
+				output.push(...savedEntryOutput(key, value));
+			}
+			return `${JSON.stringify(output, null, 2)}\n`;
+		}
+
+		document.querySelector("#copySample").addEventListener("click", async () => {
+			try {
+				await copyText(document.querySelector("#generatedOutput").value);
+				document.querySelector("#status").textContent = "Sample copied.";
+			} catch (error) {
+				document.querySelector("#status").textContent = `Copy failed: ${error}`;
+			}
+		});
+		document.querySelector("#downloadSample").addEventListener("click", () => {
+			const format = formatElement.value;
+			const text = document.querySelector("#generatedOutput").value;
+			const extension = format.toLowerCase();
+			const mimeType = format === "CSV"
+				? "text/csv;charset=utf-8"
+				: "text/tab-separated-values;charset=utf-8";
+			const blob = new Blob(["\ufeff", text], { type: mimeType });
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = `formula-mitigation-${mitigationElement.value.toLowerCase()}.${extension}`;
+			anchor.click();
+			URL.revokeObjectURL(url);
+		});
+		document.querySelector("#loadStored").addEventListener("click", () => {
+			const state = loadStoredState();
+			pastedResultElement.value = state[stateKey()]?.paste ?? "";
+			renderSummary();
+		});
+		document.querySelector("#clearCurrent").addEventListener("click", () => {
+			if (!confirm("Clear the saved paste and overrides for the selected application, format, mitigation, and version?"))
+				return;
+			const state = loadStoredState();
+			delete state[stateKey()];
+			saveStoredState(state);
+			pastedResultElement.value = "";
+			renderSummary();
+		});
+		pastedResultElement.addEventListener("input", () => {
+			saveCurrentPaste();
+			renderSummary();
+		});
+		for (const control of [applicationElement, formatElement, mitigationElement, versionElement]) {
+			control.addEventListener("change", () => {
+				updateGeneratedOutput();
+				const state = loadStoredState();
+				pastedResultElement.value = state[stateKey()]?.paste ?? "";
+				renderSummary();
+			});
+		}
+		document.querySelector("#generateMarkdown").addEventListener("click", () => {
+			document.querySelector("#resultOutput").value = markdownOutput();
+			document.querySelector("#resultOutput").dataset.format = "markdown";
+		});
+		document.querySelector("#generateJson").addEventListener("click", () => {
+			document.querySelector("#resultOutput").value = jsonOutput();
+			document.querySelector("#resultOutput").dataset.format = "json";
+		});
+		document.querySelector("#copyOutput").addEventListener("click", async () => {
+			try {
+				await copyText(document.querySelector("#resultOutput").value);
+				document.querySelector("#status").textContent = "Recorded result copied.";
+			} catch (error) {
+				document.querySelector("#status").textContent = `Copy failed: ${error}`;
+			}
+		});
+		document.querySelector("#downloadOutput").addEventListener("click", () => {
+			const text = document.querySelector("#resultOutput").value;
+			const format = document.querySelector("#resultOutput").dataset.format;
+			const mime = format === "json" ? "application/json;charset=utf-8" : "text/markdown;charset=utf-8";
+			const extension = format === "json" ? "json" : "md";
+			const blob = new Blob([text], { type: mime });
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = `formula-mitigation-results.${extension}`;
+			anchor.click();
+			URL.revokeObjectURL(url);
+		});
+		updateGeneratedOutput();
+		renderSummary();
+	</script>
+</body>
+</html>
