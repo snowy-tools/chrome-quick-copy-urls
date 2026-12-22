@@ -261,16 +261,21 @@ Only complete, valid UTF-8 percent-encoded sequences are considered:
 
 The RGI Emoji exception is retained so complete emoji sequences can be shown as users expect, rather than leaving some of their characters percent-encoded.
 
+On Chrome 159.0.8154.112 for Windows 10, clipboard tests confirmed that Decode URLs outputs `%23️⃣` for `%23%EF%B8%8F%E2%83%A3`, `*️⃣` for `%2A%EF%B8%8F%E2%83%A3`, and `1️⃣` for `1%EF%B8%8F%E2%83%A3`. The encoded `#` remains encoded because it is a URL delimiter. These tests verify the observable output only; they do not establish Unicode 18.0 RGI Emoji matching or which text representation such matching would inspect.
+
 Delimiters, spaces, and characters that could interfere with output remain percent-encoded. Percent-encoded sequences that are not decoded keep their original hex digit case (`%2f` stays `%2f`). Decoding does not detect visually confusable characters. Internationalized hostnames that Chrome provides as Punycode (`xn--…`) are not converted back to Unicode. Examples:
 
-| Input          | Output  | Reason                                                |
-|----------------|---------|-------------------------------------------------------|
-| `%E3%81%82`    | `あ`    | Ordinary non-ASCII character                          |
-| `%41`          | `A`     | Unreserved ASCII character                            |
-| `%20`          | `%20`   | Space                                                 |
-| `%2F`          | `%2F`   | URL delimiter                                         |
-| `%2520`        | `%2520` | `%25` remains encoded, preventing double decoding     |
-| `%E3%81%82%FF` | `あ%FF` | Valid characters decode; invalid byte remains encoded |
+| Input                   | Output  | Reason                                                |
+|-------------------------|---------|-------------------------------------------------------|
+| `%E3%81%82`             | `あ`    | Ordinary non-ASCII character                          |
+| `%23%EF%B8%8F%E2%83%A3` | `%23️⃣`   | The encoded `#` delimiter stays encoded               |
+| `%2A%EF%B8%8F%E2%83%A3` | `*️⃣`     | Decoded keycap sequence                               |
+| `1%EF%B8%8F%E2%83%A3`   | `1️⃣`     | Decoded keycap sequence                               |
+| `%41`                   | `A`     | Unreserved ASCII character                            |
+| `%20`                   | `%20`   | Space                                                 |
+| `%2F`                   | `%2F`   | URL delimiter                                         |
+| `%2520`                 | `%2520` | `%25` remains encoded, preventing double decoding     |
+| `%E3%81%82%FF`          | `あ%FF` | Valid characters decode; invalid byte remains encoded |
 
 Decoding is not reversible: after decoding, `%41` and a literal `A` cannot be told apart. The decoded string follows IRI-style notation and is not guaranteed to be a valid URI in the strict sense.
 
