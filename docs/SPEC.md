@@ -473,7 +473,9 @@ The following escaping is intentional redundancy, added to improve compatibility
 
 For TSV and CSV output only, an optional formula-mitigation setting is a Boolean on/off option. It is off by default and is not a transformation of the stored title or URL.
 
-The exact leading characters, eligible fields, and appearance in paste targets are TBD and will be decided after investigation. The option is intended to reduce formula interpretation in spreadsheet applications. It does not make the stored data recoverable after formatting, because the added character cannot be distinguished from original data.
+The option applies a leading single quote to both the title and URL fields when the field starts with `=`, `+`, `-`, `@`, a tab (U+0009), or a carriage return (U+000D). It does not alter fields with other leading characters. For example, `=SUM(1,1)` becomes `'=SUM(1,1)`. Excel and Google Sheets showed different visible apostrophe behavior: Excel retained the apostrophe visibly in the tested TSV and imported CSV cases, while Google Sheets hid the leading apostrophe. CSV and TSV quoting remains in effect, so field delimiters and embedded line breaks are handled by the existing quote rules.
+
+The option is intended to reduce formula interpretation in spreadsheet applications. It does not make the stored data recoverable after formatting, because the added character cannot be distinguished from original data.
 
 # Known limitations
 

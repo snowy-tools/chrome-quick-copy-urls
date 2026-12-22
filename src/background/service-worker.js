@@ -368,7 +368,7 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		let processedTabs = sortTabs(data.filteredTabs, sortMode, format);
 		if (reverseMode)
 			processedTabs = [...processedTabs].reverse();
-		const text = formatUrlList(processedTabs, format);
+		const text = formatUrlList(processedTabs, format, formulaMitigation);
 		
 		const actionState = {
 			id: crypto.randomUUID(),

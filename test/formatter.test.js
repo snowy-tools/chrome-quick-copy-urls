@@ -21,6 +21,34 @@ test("CSV and TSV escape delimiters and quotes", () => {
 	);
 });
 
+test("formula mitigation prefixes leading formula characters in CSV and TSV", () => {
+	const tabs = [
+		{ title: "=SUM(1,1)", url: "=https://example.com/1" },
+		{ title: "+SUM(1,1)", url: "+https://example.com/1" },
+		{ title: "-SUM(1,1)", url: "-https://example.com/1" },
+		{ title: "@SUM(1,1)", url: "@https://example.com/1" },
+		{ title: "\tTitle", url: "\thttps://example.com/1" },
+		{ title: "\rTitle", url: "\rhttps://example.com/1" },
+		{ title: "Example title", url: "https://example.com/1" },
+	];
+
+	assert.equal(
+		formatUrlList(tabs, "csv", true),
+		"\"'=SUM(1,1)\",'=https://example.com/1\n\"'+SUM(1,1)\",'+https://example.com/1\n\"'-SUM(1,1)\",'-https://example.com/1\n\"'@SUM(1,1)\",'@https://example.com/1\n'\tTitle,'\thttps://example.com/1\n\"'\rTitle\",\"'\rhttps://example.com/1\"\nExample title,https://example.com/1\n",
+	);
+	assert.equal(
+		formatUrlList(tabs, "tsv", true),
+		"'=SUM(1,1)\t'=https://example.com/1\n'+SUM(1,1)\t'+https://example.com/1\n'-SUM(1,1)\t'-https://example.com/1\n'@SUM(1,1)\t'@https://example.com/1\n\"'\tTitle\"\t\"'\thttps://example.com/1\"\n\"'\rTitle\"\t\"'\rhttps://example.com/1\"\nExample title\thttps://example.com/1\n",
+	);
+});
+
+test("formula mitigation is not applied outside CSV and TSV", () => {
+	assert.equal(
+		formatUrlList([{ title: "=SUM(1,1)", url: "=https://example.com/1" }], "markdown-link", true),
+		"[=SUM(1,1)](=https://example.com/1)\n",
+	);
+});
+
 test("JSON format uses an empty array for no tabs", () => {
 	assert.equal(formatUrlList([], "json"), "[]\n");
 	assert.equal(

@@ -106,9 +106,10 @@ export function isEmptyCopyTarget(text) {
 /**
  * @param {TabLike[]} tabs タブ一覧。
  * @param {string} format 出力形式。
+ * @param {boolean} formulaMitigation 数式対策を適用するかどうか。
  * @returns {string} 生成した文字列。
  */
-export function formatUrlList(tabs, format) {
+export function formatUrlList(tabs, format, formulaMitigation = false) {
 	const def = FORMATTERS[format] ?? FORMATTERS["url"];
 	const prefix = def.prefix ?? "";
 	const suffix = def.suffix ?? "";
@@ -125,6 +126,11 @@ export function formatUrlList(tabs, format) {
 		// マークダウン・HTML系など、defaultTitleが設定されている場合は空文字を補完
 		if (!title && def.defaultTitle)
 			title = def.defaultTitle;
+
+		if (formulaMitigation && (format === "tsv" || format === "csv")) {
+			title = mitigateFormulaValue(title);
+			url = mitigateFormulaValue(url);
+		}
 		
 		// 指定されたエンコーダでタイトルとURLをエスケープ/エンコード
 		title = def.escapers?.title?.(title) ?? title;
@@ -260,6 +266,17 @@ function escapeDelimitedCell(value, delimiter) {
 	if (text.includes(delimiter) || DELIMITED_CELL_ESCAPE_PATTERN.test(text))
 		return `"${text.replaceAll('"', '""')}"`;
 	return text;
+}
+
+/**
+ * スプレッドシートで数式として解釈される先頭文字を持つセル値を無害化する。
+ *
+ * @param {unknown} value セル値。
+ * @returns {string} 数式対策を適用したセル値。
+ */
+function mitigateFormulaValue(value) {
+	const text = String(value ?? "");
+	return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 
 /**

@@ -637,7 +637,7 @@ function renderProcessedTabs(tabs) {
 		processedTabs = [...processedTabs].reverse();
 	
 	if (elements.urlList)
-		elements.urlList.value = formatUrlList(processedTabs, state.format);
+		elements.urlList.value = formatUrlList(processedTabs, state.format, state.formulaMitigation);
 	
 	state.generatedText = elements.urlList?.value ?? "";
 	setDirtyState(false);

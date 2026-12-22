@@ -25,7 +25,9 @@ The proposed mitigation prefixes a leading single quote to both title and URL fi
    - Google Spreadsheet: use File > Import > Upload.
    - LibreOffice Calc: open the CSV file and use the Text Import dialog.
 4. Select only the two visible title/URL columns and copy them.
-5. Paste those columns into **Paste visible spreadsheet result**.
+5. Click **Read visible result from clipboard**.
+   - The worksheet reads the spreadsheet result directly and verifies that it contains seven rows and fourteen fields.
+   - If clipboard read is unavailable or blocked, paste the copied columns into **Paste visible spreadsheet result** instead.
 6. Review the automatically generated judgments. If needed, use only the per-row **Override** dropdown.
 7. Switch the format and mitigation selections and repeat.
 

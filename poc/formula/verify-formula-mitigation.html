@@ -59,6 +59,7 @@
 	<p class="controls">
 		<button type="button" id="copySample">Copy current sample</button>
 		<button type="button" id="downloadSample">Download current sample</button>
+		<button type="button" id="readClipboardResult">Read visible result from clipboard</button>
 		<button type="button" id="loadStored">Reload saved paste</button>
 		<button type="button" id="clearCurrent">Clear saved paste</button>
 	</p>
@@ -396,6 +397,22 @@
 			await navigator.clipboard.writeText(text);
 		}
 
+		async function readClipboardText() {
+			if (!navigator.clipboard?.readText)
+				throw new Error("Clipboard read is not available. Paste the result into the text area instead.");
+			return await navigator.clipboard.readText();
+		}
+
+		function validateCapturedRows(text) {
+			const rows = parsePastedResult(text);
+			if (rows.length !== 7)
+				return `Captured ${rows.length}/7 rows.`;
+			const incompleteRows = rows.filter(row => row.length !== 2);
+			if (incompleteRows.length > 0)
+				return `Captured 7 rows, but ${incompleteRows.length} row(s) do not have 2 columns.`;
+			return "Captured 7 rows and 14 fields.";
+		}
+
 		function savedEntryOutput(key, value) {
 			const [application, format, mitigation, version] = key.split("|");
 			const rows = parsePastedResult(value.paste, format);
@@ -489,6 +506,17 @@
 			saveStoredState(state);
 			pastedResultElement.value = "";
 			renderSummary();
+		});
+		document.querySelector("#readClipboardResult").addEventListener("click", async () => {
+			try {
+				const text = await readClipboardText();
+				pastedResultElement.value = text;
+				saveCurrentPaste();
+				renderSummary();
+				document.querySelector("#status").textContent = validateCapturedRows(text);
+			} catch (error) {
+				document.querySelector("#status").textContent = `Clipboard read failed: ${error.message || error}`;
+			}
 		});
 		pastedResultElement.addEventListener("input", () => {
 			saveCurrentPaste();
