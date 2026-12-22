@@ -33,19 +33,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 /**
- * navigator.clipboard を優先し、利用できない場合だけ execCommand にフォールバックしてコピーする。
+ * textarea と execCommand を使ってコピーする。
  *
  * @param {string} text コピー対象の文字列。
- * @returns {Promise<boolean>} コピーに成功したかどうか。
+ * @returns {boolean} コピーに成功したかどうか。
  */
-async function copyText(text) {
-	try {
-		await navigator.clipboard.writeText(text);
-		return true;
-	} catch (error) {
-		console.warn("Clipboard API copy failed; trying execCommand:", error);
-		return copyTextFallback(text);
-	}
+function copyText(text) {
+	return copyTextFallback(text);
 }
 
 /**

@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+test("offscreen copy uses execCommand without attempting Clipboard API", () => {
+	let clipboardApiCalls = 0;
+	let createdTextarea;
+	const warnings = [];
+	const context = vm.createContext({
+		chrome: {
+			runtime: {
+				onMessage: {
+					addListener() {},
+				},
+			},
+		},
+		console: {
+			warn(...args) {
+				warnings.push(args);
+			},
+		},
+		document: {
+			body: {
+				appendChild(textarea) {
+					createdTextarea = textarea;
+				},
+				removeChild() {},
+			},
+			createElement() {
+				return {
+					style: {},
+					focus() {},
+					select() {},
+				};
+			},
+			execCommand(command) {
+				assert.equal(command, "copy");
+				return true;
+			},
+		},
+		navigator: {
+			clipboard: {
+				writeText() {
+					clipboardApiCalls++;
+				},
+			},
+		},
+	});
+
+	vm.runInContext(
+		readFileSync(new URL("../src/offscreen/offscreen.js", import.meta.url), "utf8"),
+		context,
+	);
+
+	assert.equal(vm.runInContext('copyText("https://example.com")', context), true);
+	assert.equal(createdTextarea.value, "https://example.com");
+	assert.equal(clipboardApiCalls, 0);
+	assert.deepEqual(warnings, []);
+});
