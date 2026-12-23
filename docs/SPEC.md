@@ -156,6 +156,8 @@ The text area is editable in both views. Switching between views preserves the e
 
 The compact view contains only the message area, Settings button, view-switch button, text area, and, when present, the manual-edit label and Reset edits button. It does not contain Copy or Refresh.
 
+Chrome controls popup lifetime. On Chrome 159.0.8154.112 for Windows 10, switching to another tab in the same Chrome window closed the popup. Switching to a tab in another Chrome window did not close an existing popup, and a popup could be opened in multiple windows at the same time. Clicking the extension button in the Chrome toolbar also closed an existing popup. The extension does not prevent or reverse these browser-controlled close actions.
+
 ### Manual edits
 
 The popup is in a manual-edit state when the text area's value differs from the generated text after normalizing CRLF, CR, and LF in both values to LF. Restoring the text to the generated text clears the state.
@@ -571,6 +573,7 @@ It requests no host permissions and never reads page contents. It does not send 
 
 - The popup HTML initially sets `displayMode` to compact and later restores the stored user-facing view mode. This prevents the fully expanded UI from flashing briefly while stored settings are being loaded.
 - Quick copy results are temporarily cached in a `Map` keyed by target tab ID. The cache is not stored in `storage` and is cleared when the Service Worker restarts or the target tab closes.
+- Popup lifetime follows Chrome UI behavior. The observations recorded in [Popup behavior](#popup-behavior) do not describe a guarantee that every Chrome version or operating system will behave identically.
 
 # Future considerations
 
