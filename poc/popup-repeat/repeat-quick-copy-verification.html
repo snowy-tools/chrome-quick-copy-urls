@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Quick copy popup verification worksheet</title>
+	<style>
+		body {
+			font-family: system-ui, sans-serif;
+			margin: 24px;
+			max-width: 1100px;
+		}
+
+		.step {
+			border: 1px solid #aaa;
+			border-radius: 8px;
+			margin: 16px 0;
+			padding: 16px;
+			background: #fff;
+		}
+
+		.step h2 {
+			margin-top: 0;
+		}
+
+		.step-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+			gap: 12px;
+		}
+
+		label,
+		textarea,
+		input,
+		button {
+			box-sizing: border-box;
+		}
+
+		input[type="text"],
+		textarea {
+			width: 100%;
+			margin-top: 4px;
+		}
+
+		textarea {
+			min-height: 72px;
+		}
+
+		button {
+			margin: 4px 4px 4px 0;
+		}
+
+		.field {
+			display: block;
+			margin: 8px 0;
+		}
+
+		.status,
+		.result-status {
+			margin: 10px 0;
+			padding: 8px 10px;
+			border-radius: 5px;
+		}
+
+		.complete {
+			color: #070;
+			background: #eef8ee;
+		}
+
+		.incomplete {
+			color: #900;
+			background: #fff1f1;
+		}
+
+		.neutral {
+			color: #333;
+			background: #f3f3f3;
+		}
+
+		.judgments {
+			display: grid;
+			grid-template-columns: minmax(220px, 1fr) auto;
+			gap: 8px;
+			align-items: center;
+		}
+
+		.judgment-description {
+			display: block;
+			margin-top: 4px;
+			color: #555;
+			font-size: 0.92em;
+		}
+
+		.judgment-button {
+			min-width: 72px;
+		}
+
+		.judgment-button.selected-pass {
+			background: #dff2df;
+			border-color: #070;
+		}
+
+		.judgment-button.selected-fail,
+		.judgment-button.selected-not-applicable {
+			background: #f7e1e1;
+			border-color: #900;
+		}
+
+		.clipboard {
+			min-height: 48px;
+			font-family: monospace;
+		}
+
+		.output {
+			height: 260px;
+			font-family: monospace;
+		}
+
+		.fixed-list {
+			margin: 8px 0;
+			padding-left: 24px;
+		}
+
+		.fixed-value-row {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+			margin: 6px 0;
+		}
+
+		.fixed-value {
+			padding: 2px 6px;
+			border-radius: 4px;
+			background: #f3f3f3;
+			overflow-wrap: anywhere;
+		}
+
+		.fixed-value {
+			display: inline-block;
+			margin: 4px 0;
+			padding: 4px 8px;
+			background: #f3f3f3;
+			border: 1px solid #bbb;
+			border-radius: 4px;
+			font-family: monospace;
+			user-select: all;
+		}
+	</style>
+</head>
+<body>
+	<h1>Quick copy popup verification worksheet</h1>
+	<p>Complete the steps in order. Each step keeps the instruction and required action together.</p>
+
+	<section class="step" id="stepEnvironment">
+		<h2>Step 1: Environment</h2>
+		<p>Use the detected Chrome and operating-system values. The worksheet saves both values with the record.</p>
+		<div class="step-grid">
+			<label class="field">Chrome version
+				<input id="chromeVersion" type="text" readonly>
+			</label>
+			<label class="field">Operating system
+				<input id="operatingSystem" type="text" readonly>
+			</label>
+		</div>
+		<button type="button" id="detectEnvironment">Detect browser and OS again</button>
+		<p id="environmentStatus" class="status neutral" role="status" aria-live="polite">Detecting environment…</p>
+	</section>
+
+	<section class="step" id="stepPrepare">
+		<h2>Step 2: Prepare the fixture tabs</h2>
+		<p>Press <strong>Open fixture tabs</strong>. After the tabs open, drag <strong>quick-copy-a</strong> and <strong>quick-copy-b</strong> together into a separate fixture window. Keep this worksheet in a different window, with no fixture tab in the worksheet window.</p>
+		<p>The repeated check uses <strong>Current window</strong>, so the fixture window should contain only the two fixture tabs and no unrelated verification tab.</p>
+		<button type="button" id="openFixtureTabs">Open fixture tabs</button>
+		<p id="prepareStatus" class="status neutral" role="status" aria-live="polite">Fixture tabs have not been opened.</p>
+	</section>
+
+	<section class="step" id="stepManualEdit">
+		<h2>Step 3: Create a manual edit</h2>
+		<p>In the fixture-tab window, click <strong>quick-copy-a</strong>, then open the <strong>Quick Copy URLs</strong> popup.</p>
+		<p>Set the <strong>Quick Copy URLs</strong> popup controls to the following values.</p>
+		<ul class="fixed-list">
+			<li>
+				<div class="fixed-value-row">
+					<strong>Scope:</strong>
+					Selected tabs
+				</div>
+			</li>
+			<li>
+				<div class="fixed-value-row">
+					<strong>Format:</strong>
+					TSV
+				</div>
+			</li>
+			<li>
+				<div class="fixed-value-row">
+					<strong>Sort mode:</strong>
+					None
+				</div>
+			</li>
+		</ul>
+		<p>Replace the <strong>Quick Copy URLs popup text area</strong> with the following manual string.</p>
+		<div class="fixed-value-row">
+			<code class="fixed-value" data-copy-value="T043-MANUAL-EDIT">T043-MANUAL-EDIT</code>
+			<button type="button" class="copy-fixed-value" data-copy-target="T043-MANUAL-EDIT">Copy fixed text</button>
+		</div>
+		<p>In the popup, press the <strong>Copy</strong> button to copy the manual text to the clipboard. Do not press Ctrl+C or select text with the keyboard. Then click <strong>Capture clipboard</strong> in this worksheet to read the clipboard.</p>
+		<button type="button" id="captureBefore">Capture clipboard</button>
+		<textarea id="clipboardBefore" class="clipboard" readonly aria-label="Clipboard captured before Quick copy"></textarea>
+		<p id="beforeStatus" class="status neutral" role="status" aria-live="polite">The before clipboard has not been captured.</p>
+	</section>
+
+	<section class="step" id="stepFirstRepeat">
+		<h2>Step 4: Run Quick copy with the popup open</h2>
+		<p>With the popup still open, press the configured <strong>Quick copy shortcut for selected tabs</strong> once. The default shortcut is <strong>Alt+Shift+1</strong>. If the shortcut was changed in <code>chrome://extensions/shortcuts</code>, use that assigned shortcut instead. Wait until the result replaces the popup text area.</p>
+		<p>Capture the resulting clipboard.</p>
+		<button type="button" id="captureAfter">Capture clipboard</button>
+		<textarea id="clipboardAfter" class="clipboard" readonly aria-label="Clipboard captured after Quick copy"></textarea>
+		<p id="afterStatus" class="status neutral" role="status" aria-live="polite">The after clipboard has not been captured.</p>
+		<p>Record each visible replacement check in place.</p>
+		<div id="firstJudgments"></div>
+
+		<label class="field">Observed text or difference
+			<input id="firstObservation" type="text" placeholder="Example: Status changed to copied records; Reset edits disappeared">
+		</label>
+	</section>
+
+	<section class="step" id="stepSecondRepeat">
+		<h2>Step 5: Run Quick copy with a different scope while the popup remains open</h2>
+		<p>Keep the <strong>quick-copy-a</strong> popup open. Do not switch tabs in the fixture window. The "Copy URLs from the current window" shortcut can change the result scope without closing the popup.</p>
+		<ul class="fixed-list">
+			<li>Keep the popup <strong>Format</strong> control set to <strong>TSV</strong>.</li>
+			<li>Keep the popup <strong>Sort mode</strong> control set to <strong>None</strong>.</li>
+		</ul>
+		<p>Enter the following value in the popup text area as a manual edit. This manual edit creates a new state for the second repeat.</p>
+		<div class="fixed-value-row">
+			<code class="fixed-value" data-copy-value="T043-SECOND-MANUAL-EDIT">T043-SECOND-MANUAL-EDIT</code>
+			<button type="button" class="copy-fixed-value" data-copy-target="T043-SECOND-MANUAL-EDIT">Copy fixed text</button>
+		</div>
+		<p>In the popup, press the <strong>Copy</strong> button to copy the second manual text to the clipboard. Do not press Ctrl+C or select text with the keyboard. Then click <strong>Capture clipboard</strong> in this worksheet to read the clipboard.</p>
+		<button type="button" id="captureSecondBefore">Capture clipboard</button>
+		<textarea id="secondBefore" class="clipboard" readonly aria-label="Before clipboard for another target"></textarea>
+		<p>With the popup still open, press the configured <strong>Quick copy shortcut for current window</strong> once. The default shortcut is <strong>Alt+Shift+2</strong>. If the shortcut was changed in <code>chrome://extensions/shortcuts</code>, use that assigned shortcut instead. Wait until the popup text area is replaced by the Current window result.</p>
+		<p>Capture the resulting clipboard.</p>
+		<button type="button" id="captureSecondAfter">Capture clipboard</button>
+		<textarea id="secondAfter" class="clipboard" readonly aria-label="After clipboard for another target"></textarea>
+		<p id="secondStatus" class="status neutral" role="status" aria-live="polite">The result has not been captured.</p>
+
+		<p>Record the replacement result in place.</p>
+		<div id="secondJudgments"></div>
+
+		<label class="field">Observed result
+			<input id="secondObservation" type="text" placeholder="Example: Current window tabs replaced the manual text and Scope changed to Current window">
+		</label>
+	</section>
+
+	<section class="step" id="stepWindowIsolation">
+		<h2>Step 6: Check multiple popup windows</h2>
+		<p>If Chrome supports opening multiple popup windows, open one popup for <strong>quick-copy-a</strong> and one popup for <strong>quick-copy-b</strong>.</p>
+		<p>Set the values in the two popup windows as follows.</p>
+		<ul class="fixed-list">
+			<li>
+				<div class="fixed-value-row">
+					<strong>Both popups - Format:</strong>
+					TSV
+				</div>
+			</li>
+			<li>
+				<div class="fixed-value-row">
+					<strong>Both popups - Formula mitigation:</strong>
+					Off
+				</div>
+			</li>
+			<li>
+				<div class="fixed-value-row">
+					<strong>quick-copy-a popup only - Formula mitigation:</strong>
+					On
+				</div>
+			</li>
+		</ul>
+		<p>Check that the <strong>quick-copy-b</strong> popup remains at <strong>Formula mitigation=Off</strong>. If a second popup window cannot be opened, mark the judgment <strong>Not applicable</strong>.</p>
+		<div id="isolationJudgments"></div>
+		<label class="field">Window check result
+			<input id="isolationObservation" type="text" placeholder="Example: Other popup remained unchanged">
+		</label>
+	</section>
+
+	<section class="step" id="stepNotes">
+		<h2>Step 7: Add the final notes</h2>
+		<label class="field">Additional notes
+			<textarea id="notes" placeholder="Unexpected behavior, Chrome version details, or a workaround"></textarea>
+		</label>
+	</section>
+
+	<section class="step" id="stepExport">
+		<h2>Step 8: Export the result</h2>
+		<p>Generate the result after all required judgments are recorded. No result is complete if a required check is <strong>Not recorded</strong> or <strong>Fail</strong>.</p>
+		<button type="button" id="generateJson">Generate JSON</button>
+		<button type="button" id="copyOutput">Copy result</button>
+		<button type="button" id="downloadOutput">Download JSON</button>
+		<p id="exportStatus" class="status neutral" role="status" aria-live="polite">Result has not been generated.</p>
+		<label class="field">Recorded result
+			<textarea id="output" class="output" readonly></textarea>
+		</label>
+	</section>
+
+	<script>
+		const storageKey = 'repeat-quick-copy-verification-v2';
+
+		const judgments = {
+			first: [
+				{
+					id: 'status-replaced',
+					label: 'Popup status text is replaced',
+					description: 'Before Quick copy: compare the popup status after the manual Copy. It should be a manual-copy line message. After Quick copy: the status should change to a Quick copy record message.',
+				},
+				{
+					id: 'text-replaced',
+					label: 'Popup text area is replaced',
+					description: 'Before Quick copy: the text area must contain exactly T043-MANUAL-EDIT. After Quick copy: it must contain generated TSV text instead and must not contain T043-MANUAL-EDIT.',
+				},
+				{
+					id: 'manual-cleared',
+					label: 'Manual-edit state is cleared',
+					description: 'Pass if the Reset edits notice/button is no longer shown and the text area matches the generated text.',
+				},
+			],
+			second: [
+				{
+					id: 'second-replaced',
+					label: 'The Current window result replaces the open popup',
+					description: 'Before Quick copy: the text area must contain exactly T043-SECOND-MANUAL-EDIT. After Quick copy: it must contain generated TSV text from the Current window scope instead.',
+				},
+				{
+					id: 'second-manual-cleared',
+					label: 'The second manual-edit state is cleared',
+					description: 'Pass if Reset edits is no longer shown and the text area matches the generated Current window text.',
+				},
+				{
+					id: 'second-scope-replaced',
+					label: 'The popup Scope setting is replaced by Current window',
+					description: 'Pass if the popup shows Current window after the Current window Quick copy shortcut is handled.',
+				},
+			],
+			isolation: [
+				{ id: 'window-isolation', label: 'The other popup is unaffected', allowNotApplicable: true },
+			],
+		};
+
+		function createJudgments(containerId, items) {
+			const container = document.querySelector(containerId);
+			for (const item of items) {
+				const row = document.createElement('div');
+				row.className = 'judgments';
+				row.dataset.judgmentId = item.id;
+
+				const label = document.createElement('span');
+				label.textContent = item.label;
+				if (item.description) {
+					const description = document.createElement('span');
+					description.className = 'judgment-description';
+					description.textContent = item.description;
+					label.append(description);
+				}
+				row.append(label);
+
+				const controls = document.createElement('div');
+				for (const value of ['Pass', 'Fail', ...(item.allowNotApplicable ? ['Not applicable'] : [])]) {
+					const button = document.createElement('button');
+					button.type = 'button';
+					button.className = 'judgment-button';
+					button.dataset.value = value;
+					button.textContent = value;
+					button.addEventListener('click', () => {
+						row.querySelectorAll('.judgment-button').forEach(candidate => {
+							candidate.classList.remove('selected-pass', 'selected-fail', 'selected-not-applicable');
+						});
+						button.classList.add(
+							value === 'Pass'
+								? 'selected-pass'
+								: value === 'Fail'
+									? 'selected-fail'
+									: 'selected-not-applicable',
+						);
+						saveState();
+						updateExportStatus();
+					});
+					controls.append(button);
+				}
+
+				row.append(controls);
+				container.append(row);
+			}
+		}
+
+		createJudgments('#firstJudgments', judgments.first);
+		createJudgments('#secondJudgments', judgments.second);
+		createJudgments('#isolationJudgments', judgments.isolation);
+
+		function readJudgments() {
+			const result = {};
+			for (const row of document.querySelectorAll('[data-judgment-id]')) {
+				const selected = row.querySelector('.judgment-button.selected-pass, .judgment-button.selected-fail, .judgment-button.selected-not-applicable');
+				result[row.dataset.judgmentId] = selected?.dataset.value ?? 'Not recorded';
+			}
+			return result;
+		}
+
+		function setJudgments(saved) {
+			for (const [id, value] of Object.entries(saved ?? {})) {
+				const row = document.querySelector(`[data-judgment-id="${id}"]`);
+				const button = [...(row?.querySelectorAll('.judgment-button') ?? [])]
+					.find(candidate => candidate.dataset.value === value);
+				button?.click();
+			}
+		}
+
+		function buildRecord() {
+			return {
+				chromeVersion: document.querySelector('#chromeVersion').value,
+				operatingSystem: document.querySelector('#operatingSystem').value,
+				specifiedFirstSettings: 'Scope=Selected tabs; Format=TSV; Sort mode=None',
+				specifiedManualString: 'T043-MANUAL-EDIT',
+				specifiedSecondManualString: 'T043-SECOND-MANUAL-EDIT',
+				specifiedSecondScope: 'Current window',
+				clipboardBefore: document.querySelector('#clipboardBefore').value,
+				clipboardAfter: document.querySelector('#clipboardAfter').value,
+				clipboardChanged: document.querySelector('#clipboardBefore').value !== ''
+					&& document.querySelector('#clipboardAfter').value !== ''
+					&& document.querySelector('#clipboardBefore').value !== document.querySelector('#clipboardAfter').value,
+				secondBefore: document.querySelector('#secondBefore').value,
+				secondAfter: document.querySelector('#secondAfter').value,
+				secondClipboardChanged: document.querySelector('#secondBefore').value !== ''
+					&& document.querySelector('#secondAfter').value !== ''
+					&& document.querySelector('#secondBefore').value !== document.querySelector('#secondAfter').value,
+				judgments: readJudgments(),
+				firstObservation: document.querySelector('#firstObservation').value,
+				secondObservation: document.querySelector('#secondObservation').value,
+				isolationObservation: document.querySelector('#isolationObservation').value,
+				notes: document.querySelector('#notes').value,
+			};
+		}
+
+		function saveState() {
+			localStorage.setItem(storageKey, JSON.stringify(buildRecord()));
+		}
+
+		function loadState() {
+			try {
+				const record = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
+				for (const id of [
+					'clipboardBefore',
+					'clipboardAfter',
+					'secondBefore',
+					'secondAfter',
+					'firstObservation',
+					'secondObservation',
+					'isolationObservation',
+					'notes',
+				]) {
+					const element = document.querySelector(`#${id}`);
+					if (element && record[id] !== undefined)
+						element.value = record[id];
+				}
+				setJudgments(record.judgments);
+			} catch (error) {
+				console.warn('Could not restore the Quick copy worksheet.', error);
+			}
+		}
+
+		async function detectEnvironment() {
+			let chromeVersion = navigator.userAgent.match(/(?:Chrome|Chromium)\/([\d.]+)/)?.[1] ?? 'Unknown';
+			let operatingSystem = navigator.userAgentData?.platform ?? navigator.platform ?? 'Unknown';
+			if (navigator.userAgentData?.getHighEntropyValues) {
+				try {
+					const details = await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platformVersion']);
+					const brand = details.fullVersionList?.find(item => /^(Google Chrome|Chromium)$/.test(item.brand));
+					if (brand)
+						chromeVersion = brand.version;
+					if (details.platformVersion)
+						operatingSystem = `${operatingSystem} ${details.platformVersion}`;
+				} catch (error) {
+					console.warn('Could not read detailed browser environment.', error);
+				}
+			}
+			document.querySelector('#chromeVersion').value = chromeVersion;
+			document.querySelector('#operatingSystem').value = operatingSystem;
+			document.querySelector('#environmentStatus').className = 'status complete';
+			document.querySelector('#environmentStatus').textContent = `Detected Chrome ${chromeVersion}; ${operatingSystem}`;
+			saveState();
+		}
+
+		async function openFixtureTabs() {
+			const status = document.querySelector('#prepareStatus');
+			try {
+				const response = await fetch('/api/open-fixture-tabs', { method: 'POST' });
+				const result = await response.json();
+				if (!response.ok || !result.ok)
+					throw new Error(result.error ?? `Failed with status ${response.status}`);
+				status.className = 'status complete';
+				status.textContent = `Opened: ${result.tabs.join(', ')}`;
+			} catch (error) {
+				status.className = 'status incomplete';
+				status.textContent = `Failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+			saveState();
+		}
+
+		async function captureClipboard(targetId, statusId, label, onCaptured) {
+			const target = document.querySelector(targetId);
+			const status = document.querySelector(statusId);
+			try {
+				const text = await navigator.clipboard.readText();
+				target.value = text;
+				status.className = 'status complete';
+				status.textContent = `${label}: captured ${text.length} character(s)`;
+				saveState();
+				updateExportStatus();
+				onCaptured?.();
+			} catch (error) {
+				status.className = 'status incomplete';
+				status.textContent = `${label} failed: ${error instanceof Error ? error.message : String(error)}`;
+			}
+		}
+
+		function updateSecondStatus() {
+			const before = document.querySelector('#secondBefore').value;
+			const after = document.querySelector('#secondAfter').value;
+			const status = document.querySelector('#secondStatus');
+			if (!before || !after) {
+				status.className = 'status neutral';
+				status.textContent = 'The result has not been captured.';
+				return;
+			}
+			status.className = before === after ? 'status incomplete' : 'status complete';
+			status.textContent = before === after
+				? 'The captured texts are identical. Verify the Quick copy result and capture it again.'
+				: 'The captured texts differ.';
+		}
+
+		function updateExportStatus() {
+			const record = buildRecord();
+			const required = [
+				...judgments.first,
+				...judgments.second,
+			].map(item => item.id);
+			const notRecorded = required.filter(id => record.judgments[id] === 'Not recorded');
+			const failed = Object.entries(record.judgments).filter(([id, value]) => required.includes(id) && value === 'Fail');
+			const status = document.querySelector('#exportStatus');
+			if (notRecorded.length || failed.length) {
+				status.className = 'status incomplete';
+				status.textContent = `${notRecorded.length} not recorded; ${failed.length} failed`;
+			} else {
+				status.className = 'status complete';
+				status.textContent = 'All required checks are recorded.';
+			}
+		}
+
+		function generateOutput() {
+			const record = buildRecord();
+			record.complete = !Object.entries(record.judgments).some(([id, value]) => {
+				const isRequired = [...judgments.first, ...judgments.second].some(item => item.id === id);
+				return isRequired && (value === 'Not recorded' || value === 'Fail');
+			});
+			document.querySelector('#output').value = JSON.stringify(record, null, 2);
+			saveState();
+			updateExportStatus();
+		}
+
+		for (const button of document.querySelectorAll('.copy-fixed-value')) {
+			button.addEventListener('click', async () => {
+				const value = button.dataset.copyTarget ?? '';
+				try {
+					await navigator.clipboard.writeText(value);
+					const originalLabel = button.textContent;
+					button.textContent = 'Copied';
+					window.setTimeout(() => {
+						button.textContent = originalLabel;
+					}, 1200);
+				} catch (error) {
+					const originalLabel = button.textContent;
+					button.textContent = 'Copy failed';
+					window.setTimeout(() => {
+						button.textContent = originalLabel;
+					}, 1200);
+					console.warn('Could not copy the fixed worksheet value.', error);
+				}
+			});
+		}
+
+		document.querySelector('#detectEnvironment').addEventListener('click', detectEnvironment);
+		document.querySelector('#openFixtureTabs').addEventListener('click', openFixtureTabs);
+		document.querySelector('#captureBefore').addEventListener('click', () => captureClipboard('#clipboardBefore', '#beforeStatus', 'Before'));
+		document.querySelector('#captureAfter').addEventListener('click', () => {
+			captureClipboard('#clipboardAfter', '#afterStatus', 'After', () => {
+				const before = document.querySelector('#clipboardBefore').value;
+				const after = document.querySelector('#clipboardAfter').value;
+				const status = document.querySelector('#afterStatus');
+				if (before && after) {
+					status.className = before === after ? 'status incomplete' : 'status complete';
+					status.textContent = before === after
+						? 'The before and after clipboard texts are identical.'
+						: 'The before and after clipboard texts differ.';
+				}
+				saveState();
+			});
+		});
+		document.querySelector('#captureSecondBefore').addEventListener('click', () => captureClipboard('#secondBefore', '#secondStatus', 'Before'));
+		document.querySelector('#captureSecondAfter').addEventListener('click', async () => {
+			await captureClipboard('#secondAfter', '#secondStatus', 'After');
+			updateSecondStatus();
+		});
+		document.querySelector('#generateJson').addEventListener('click', generateOutput);
+		document.querySelector('#copyOutput').addEventListener('click', async () => {
+			generateOutput();
+			await navigator.clipboard.writeText(document.querySelector('#output').value);
+		});
+		document.querySelector('#downloadOutput').addEventListener('click', () => {
+			generateOutput();
+			const blob = new Blob([document.querySelector('#output').value], { type: 'application/json' });
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement('a');
+			anchor.href = url;
+			anchor.download = 'quick-copy-popup-verification.json';
+			anchor.click();
+			URL.revokeObjectURL(url);
+		});
+
+		for (const id of [
+			'firstObservation',
+			'secondObservation',
+			'isolationObservation',
+			'notes',
+		]) {
+			document.querySelector(`#${id}`).addEventListener('input', () => {
+				saveState();
+				updateExportStatus();
+			});
+		}
+
+		loadState();
+		detectEnvironment();
+		updateSecondStatus();
+		updateExportStatus();
+	</script>
+</body>
+</html>

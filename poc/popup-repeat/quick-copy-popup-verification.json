@@ -1,0 +1,28 @@
+{
+	"chromeVersion": "159.0.8154.112",
+	"operatingSystem": "Windows 10.0.0",
+	"specifiedFirstSettings": "Scope=Selected tabs; Format=TSV; Sort mode=None",
+	"specifiedManualString": "T043-MANUAL-EDIT",
+	"specifiedSecondManualString": "T043-SECOND-MANUAL-EDIT",
+	"specifiedSecondScope": "Current window",
+	"clipboardBefore": "T043-MANUAL-EDIT",
+	"clipboardAfter": "repeat-quick-copy-a\thttp://127.0.0.1:41741/repeat-quick-copy-a?name=repeat-quick-copy-a\n",
+	"clipboardChanged": true,
+	"secondBefore": "T043-SECOND-MANUAL-EDIT",
+	"secondAfter": "repeat-quick-copy-a\thttp://127.0.0.1:41741/repeat-quick-copy-a?name=repeat-quick-copy-a\nrepeat-quick-copy-b\thttp://127.0.0.1:41741/repeat-quick-copy-b?name=repeat-quick-copy-b\n",
+	"secondClipboardChanged": true,
+	"judgments": {
+		"status-replaced": "Pass",
+		"text-replaced": "Pass",
+		"manual-cleared": "Pass",
+		"second-replaced": "Pass",
+		"second-manual-cleared": "Pass",
+		"second-scope-replaced": "Pass",
+		"window-isolation": "Pass"
+	},
+	"firstObservation": "",
+	"secondObservation": "",
+	"isolationObservation": "",
+	"notes": "",
+	"complete": true
+}

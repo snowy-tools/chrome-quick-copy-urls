@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Quick copy fixture</title>
+</head>
+<body>
+	<h1 id="fixtureName">Quick copy fixture</h1>
+	<script>
+		const name = new URL(location.href).searchParams.get('name') ?? 'quick-copy';
+		document.title = name;
+		document.querySelector('#fixtureName').textContent = name;
+	</script>
+</body>
+</html>
