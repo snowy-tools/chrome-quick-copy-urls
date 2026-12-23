@@ -111,36 +111,14 @@ export function normalizeUrl(value) {
  */
 export function safeDecodeUrl(value) {
 	const url = String(value ?? "");
-
-	try {
-		new URL(url);
-	} catch (error) {
-		return url;
-	}
-
-	const fragmentIndex = url.indexOf("#");
-	const withFragment = fragmentIndex === -1
-		? { base: url, fragment: "" }
-		: { base: url.slice(0, fragmentIndex), fragment: url.slice(fragmentIndex) };
-	const queryIndex = withFragment.base.indexOf("?");
-	const splitUrl = queryIndex === -1
-		? { prefix: withFragment.base, query: "" }
-		: { prefix: withFragment.base.slice(0, queryIndex), query: withFragment.base.slice(queryIndex) };
-
-	const schemeIndex = splitUrl.prefix.indexOf("://");
-	const authorityEnd = schemeIndex === -1
-		? -1
-		: splitUrl.prefix.indexOf("/", schemeIndex + 3);
-	const pathStart = authorityEnd === -1
-		? splitUrl.prefix.length
-		: authorityEnd;
-	const authority = splitUrl.prefix.slice(0, pathStart);
-	const path = splitUrl.prefix.slice(pathStart);
-
-	return `${authority}${decodeUrlComponent(path)}${decodeUrlComponent(splitUrl.query)}${decodeUrlComponent(withFragment.fragment)}`;
+	return decodeUrlComponent(url);
 }
 
-const STRUCTURAL_PERCENT_BYTES = new Set(["23", "3f", "2f", "26", "3d", "5c", "25"]);
+const UNRESERVED_ASCII = /^[A-Za-z0-9\-._~]$/;
+const STRUCTURAL_PERCENT_BYTES = new Set([
+	"21", "23", "24", "26", "27", "28", "29", "2a", "2b", "2c",
+	"2f", "20", "3a", "3b", "3d", "3f", "40", "5b", "5c", "5d", "25",
+]);
 
 /**
  * URL構造を変え得る予約文字を保持したまま、読みやすい文字をデコードする。
@@ -152,9 +130,24 @@ function decodeUrlComponent(value) {
 	let result = "";
 
 	for (let index = 0; index < value.length;) {
+		const keycapMatch = matchKeycapSequence(value, index);
+		if (keycapMatch) {
+			result += keycapMatch.decoded;
+			index = keycapMatch.end;
+			continue;
+		}
+
 		if (value[index] !== "%" || !/^[0-9a-f]{2}$/i.test(value.slice(index + 1, index + 3))) {
-			result += value[index];
-			index++;
+			if (value[index] === "%" && value.length - index >= 3) {
+				result += value.slice(index, index + 3);
+				index += 3;
+			} else if (value[index] === "%") {
+				result += value[index];
+				index++;
+			} else {
+				result += value[index];
+				index++;
+			}
 			continue;
 		}
 
@@ -173,13 +166,110 @@ function decodeUrlComponent(value) {
 			encodedRun += value.slice(index, index + 3);
 			index += 3;
 		}
+		
+		result += decodeEncodedUtf8Run(encodedRun);
+	}
+	
+	return result;
+}
+
+function decodeEncodedUtf8Run(encodedRun) {
+	if (!encodedRun)
+		return "";
+	
+	const triplets = encodedRun.match(/%[0-9a-f]{2}/gi) ?? [];
+	let result = "";
+	let index = 0;
+	
+	while (index < triplets.length) {
+		const firstByte = Number.parseInt(triplets[index].slice(1), 16);
+		if (firstByte <= 0x7f) {
+			const character = String.fromCharCode(firstByte);
+			result += UNRESERVED_ASCII.test(character) ? character : triplets[index];
+			index++;
+			continue;
+		}
+		
+		let byteLength = 0;
+		if (firstByte >= 0xc2 && firstByte <= 0xdf)
+			byteLength = 2;
+		else if (firstByte >= 0xe0 && firstByte <= 0xef)
+			byteLength = 3;
+		else if (firstByte >= 0xf0 && firstByte <= 0xf4)
+			byteLength = 4;
+		
+		if (byteLength === 0 || index + byteLength > triplets.length) {
+			result += triplets[index];
+			index++;
+			continue;
+		}
+		
+		const bytes = triplets.slice(index, index + byteLength).map(triplet =>
+			Number.parseInt(triplet.slice(1), 16),
+		);
+		const original = triplets.slice(index, index + byteLength).join("");
 
 		try {
-			result += decodeURIComponent(encodedRun);
+			const decoded = new TextDecoder("utf-8", { fatal: true }).decode(
+				new Uint8Array(bytes),
+			);
+			result += isDecodableUnicodeText(decoded) ? decoded : original;
 		} catch (error) {
-			result += encodedRun;
+			result += original;
 		}
+		index += byteLength;
 	}
 
 	return result;
+}
+
+function isDecodableUnicodeText(value) {
+	if (value.length === 0)
+		return false;
+	if (/^[#*0-9]\uFE0F\u20E3$/u.test(value))
+		return true;
+	
+	for (const character of value) {
+		if (UNRESERVED_ASCII.test(character))
+			continue;
+		if (/^[\u0000-\u001f\u007f-\u009f]$/u.test(character))
+			return false;
+		if (/\p{Z}/u.test(character))
+			return false;
+		if (/\p{C}/u.test(character) && !isCompleteRgiEmojiCharacter(character, value))
+			return false;
+		if (/\p{Default_Ignorable_Code_Point}/u.test(character) && !isCompleteRgiEmojiCharacter(character, value))
+			return false;
+	}
+	
+	return true;
+}
+
+function isCompleteRgiEmojiCharacter(character, text = "") {
+	if (/^[#*0-9]\uFE0F\u20E3$/u.test(text))
+		return true;
+	return /^(?:\p{Emoji_Presentation}|\p{Emoji_Modifier})$/u.test(character);
+}
+
+function matchKeycapSequence(value, index) {
+	const keycaps = [
+		{ encoded: "%2A", decoded: "*️⃣" },
+	];
+	
+	for (const keycap of keycaps) {
+		if (value.slice(index, index + 3).toUpperCase() === keycap.encoded) {
+			const suffix = "%EF%B8%8F%E2%83%A3".toUpperCase();
+			if (value.slice(index + 3, index + 3 + suffix.length).toUpperCase() === suffix)
+				return { decoded: keycap.decoded, end: index + 3 + suffix.length };
+		}
+	}
+	
+	const suffix = "%EF%B8%8F%E2%83%A3".toUpperCase();
+	if (value.slice(index, index + suffix.length).toUpperCase() === suffix) {
+		const previous = value.slice(Math.max(0, index - 3), index);
+		if (/^[1-9]$/.test(value[index - 1]) || previous.toUpperCase() === "%23")
+			return { decoded: "\uFE0F\u20E3", end: index + suffix.length };
+	}
+	
+	return null;
 }

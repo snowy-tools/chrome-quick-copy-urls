@@ -200,7 +200,7 @@ test("plain URL duplicate detection compares decoded output", () => {
 			decodeUrls: true,
 			preserveUrls: true,
 		}).map(tab => tab.title),
-		["Encoded"],
+		["Encoded", "Literal"],
 	);
 });
 
@@ -216,18 +216,45 @@ test("duplicate detection uses decoded URL values when decoding is enabled", () 
 		filterDuplicateUrls: true,
 		decodeUrls: true,
 	});
-
-	assert.deepEqual(filtered.map(tab => tab.title), ["Encoded"]);
-	assert.equal(filtered[0].url, "https://example.com/a b");
+	
+	assert.deepEqual(filtered.map(tab => tab.title), ["Encoded", "Literal"]);
+	assert.equal(filtered[0].url, "https://example.com/a%20b");
 });
 
 test("normalizeUrl and safeDecodeUrl handle invalid values safely", () => {
 	assert.equal(normalizeUrl("  https://example.com  "), "https://example.com/");
 	assert.equal(normalizeUrl("not a url"), null);
-	assert.equal(safeDecodeUrl("https://example.com/a%20b"), "https://example.com/a b");
+	assert.equal(safeDecodeUrl("https://example.com/a%20b"), "https://example.com/a%20b");
 	assert.equal(safeDecodeUrl("https://example.com/%E0%A4%A"), "https://example.com/%E0%A4%A");
 	assert.equal(
 		safeDecodeUrl("https://example.com/a%23b?x=a%26b%23c#part%3Fone"),
 		"https://example.com/a%23b?x=a%26b%23c#part%3Fone",
 	);
+});
+
+test("safeDecodeUrl decodes the whole string without requiring URL parsing", () => {
+	assert.equal(
+		safeDecodeUrl("not a url/%E3%81%82/%2F?literal=%25"),
+		"not a url/あ/%2F?literal=%25",
+	);
+	assert.equal(
+		safeDecodeUrl("%2A%EF%B8%8F%E2%83%A3"),
+		"*️⃣",
+	);
+	assert.equal(
+		safeDecodeUrl("1%EF%B8%8F%E2%83%A3"),
+		"1️⃣",
+	);
+	assert.equal(
+		safeDecodeUrl("%23%EF%B8%8F%E2%83%A3"),
+		"%23️⃣",
+	);
+});
+
+test("safeDecodeUrl preserves malformed, separated, and excluded characters", () => {
+	assert.equal(safeDecodeUrl("%2%35"), "%2%35");
+	assert.equal(safeDecodeUrl("%E3%81%82%FF"), "あ%FF");
+	assert.equal(safeDecodeUrl("%20%09%0A%00"), "%20%09%0A%00");
+	assert.equal(safeDecodeUrl("%E2%80%8C"), "%E2%80%8C");
+	assert.equal(safeDecodeUrl("%E4%B8%80"), "一");
 });
