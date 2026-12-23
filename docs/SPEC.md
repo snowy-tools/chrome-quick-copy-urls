@@ -202,6 +202,8 @@ Manual-edit line count uses CRLF, CR, and LF as line separators. Trailing line b
 
 The status background flashes yellow and fades to transparent over several seconds after operations that generate output and copy operations, except for manual-edit input updates. It is not a persistent badge or notification.
 
+The status message is exposed as a polite live region using `role="status"` and `aria-live="polite"`.
+
 When manual editing ends by restoring the generated text or using Reset edits, the message returns to `Formatted N records` (`Formatted 1 record` for one record).
 
 # URL Processing
@@ -580,7 +582,7 @@ These items are non-normative:
 
 ### Accessibility
 
-- Add `aria-live` status announcements and `prefers-reduced-motion` support.
+- Add `prefers-reduced-motion` support.
 
 ### Localization
 
