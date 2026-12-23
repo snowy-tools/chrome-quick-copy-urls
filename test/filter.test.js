@@ -146,6 +146,27 @@ test("plain URL pass-through preserves whitespace and control characters", () =>
 	);
 });
 
+test("normal output preserves received URL strings", () => {
+	const tabs = [
+		{ title: "Whitespace", url: " https://example.com/a%20b " },
+		{ title: "Control", url: "https://example.com/a\u0009b\u0001c" },
+		{ title: "Percent", url: "https://example.com/%E0%A4%A" },
+	];
+	
+	assert.deepEqual(
+		normalizeAndFilterTabs(tabs, {
+			filterBlankUrls: false,
+			decodeUrls: false,
+			preserveUrls: false,
+		}).map(tab => tab.url),
+		[
+			" https://example.com/a%20b ",
+			"https://example.com/a\u0009b\u0001c",
+			"https://example.com/%E0%A4%A",
+		],
+	);
+});
+
 test("plain URL output applies decoding when enabled", () => {
 	const tabs = [
 		{ title: "Hash", url: "https://example.com/?value=%23%EF%B8%8F%E2%83%A3" },

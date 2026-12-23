@@ -9,7 +9,7 @@
  * 収集されたタブ一覧から、空白URL除去や重複除去、特殊URL除外を適用した一覧を返す。
  *
  * @param {Array<{id?: number | null, title?: string, url?: string}>} tabs タブ一覧。
- * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean, preserveUrls?: boolean, usePendingUrl?: boolean, duplicateHexCase?: boolean }} [options] 除去オプション。
+ * @param {{ filterBlankUrls?: boolean, filterDuplicateUrls?: boolean, filterSpecialUrls?: boolean, decodeUrls?: boolean, usePendingUrl?: boolean, duplicateHexCase?: boolean }} [options] 除去オプション。
  * @returns {TabEntry[]} 正規化済みタブ一覧。
  */
 export function normalizeAndFilterTabs(tabs, options = {}) {
@@ -17,7 +17,6 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 	const filterDuplicateUrls = options.filterDuplicateUrls ?? false;
 	const filterSpecialUrls = options.filterSpecialUrls ?? false;
 	const decodeUrls = options.decodeUrls ?? false;
-	const preserveUrls = options.preserveUrls ?? false;
 	const usePendingUrl = options.usePendingUrl ?? false;
 	const duplicateHexCase = options.duplicateHexCase === true;
 	const seenUrls = new Set();
@@ -39,12 +38,7 @@ export function normalizeAndFilterTabs(tabs, options = {}) {
 		if (filterSpecialUrls && isSpecialUrl(trimmedUrl))
 			return result;
 		
-		const normalizedUrl = decodeUrls
-			? safeDecodeUrl(normalizeUrl(trimmedUrl) ?? trimmedUrl)
-			: (normalizeUrl(trimmedUrl) ?? trimmedUrl);
-		const outputUrl = preserveUrls
-			? (decodeUrls ? safeDecodeUrl(rawUrl) : rawUrl)
-			: normalizedUrl;
+		const outputUrl = decodeUrls ? safeDecodeUrl(rawUrl) : rawUrl;
 		
 		// 完全一致を基本にし、空URLも重複比較に含める。
 		if (filterDuplicateUrls) {
