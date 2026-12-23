@@ -45,7 +45,7 @@ const FORMATTERS = {
 	},
 	"json": {
 		prefix: "[\n",
-		formatItem: ({ title, url }) => `\t${JSON.stringify({ title, url })}`,
+		formatItem: ({ title, url }) => JSON.stringify({ title, url }, null, 2).replace(/^/gm, "  "),
 		separator: ",\n",
 		suffix: "\n]\n",
 		emptyText: "[]\n",

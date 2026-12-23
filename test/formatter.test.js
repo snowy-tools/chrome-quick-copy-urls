@@ -53,7 +53,17 @@ test("JSON format uses an empty array for no tabs", () => {
 	assert.equal(formatUrlList([], "json"), "[]\n");
 	assert.equal(
 		formatUrlList([{ title: "Example", url: "https://example.com" }], "json"),
-		'[\n\t{"title":"Example","url":"https://example.com"}\n]\n',
+		'[\n  {\n    "title": "Example",\n    "url": "https://example.com"\n  }\n]\n',
+	);
+});
+
+test("JSON format indents each record and escapes string characters", () => {
+	assert.equal(
+		formatUrlList([
+			{ title: "Line\nbreak", url: "https://example.com/a\"b\\c" },
+			{ title: "Surrogate \uD800", url: "https://example.com" },
+		], "json"),
+		'[\n  {\n    "title": "Line\\nbreak",\n    "url": "https://example.com/a\\"b\\\\c"\n  },\n  {\n    "title": "Surrogate \\ud800",\n    "url": "https://example.com"\n  }\n]\n',
 	);
 });
 
