@@ -334,3 +334,11 @@ test("copy and format status messages use records without trailing periods", () 
 	assert.equal(buildFormattedMessage(1), "Formatted 1 record");
 	assert.equal(buildFormattedMessage(3), "Formatted 3 records");
 });
+
+test("Plain URL with one empty record is counted as one record", () => {
+	assert.equal(formatUrlList([{ title: "Empty", url: "" }], "url"), "\n");
+	assert.equal(
+		buildCopiedMessage(1),
+		"Copied 1 record",
+	);
+});

@@ -4,7 +4,7 @@
  * 収集したURLの一覧やコピー状態を表示する。
  */
 
-import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget } from "../shared/formatter.js";
+import { countTextLines, formatUrlList, isEmptyCopyTarget } from "../shared/formatter.js";
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import {
@@ -709,7 +709,7 @@ async function onCopyButtonClicked() {
 	const text = elements.urlList.value;
 	const itemCount = state.dirty
 		? countTextLines(text)
-		: countFormattedRecords(text, state.format);
+		: state.filteredTabs.length;
 	const settings = await chrome.storage.local.get("copyEmptyOutput");
 	const copyEmptyOutput = settings.copyEmptyOutput !== false;
 	
