@@ -829,6 +829,7 @@ async function onFormulaMitigationChanged(event) {
 	await chrome.storage.local.set({
 		formulaMitigation: state.formulaMitigation,
 	});
+	reapplyFilterTabs(buildFormattedMessage);
 }
 
 /**
