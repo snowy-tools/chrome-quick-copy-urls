@@ -3,6 +3,22 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
+test("Quick copy keeps offscreen copy when popup display fails", () => {
+	const source = readFileSync(
+		new URL("../src/background/service-worker.js", import.meta.url),
+		"utf8",
+	);
+	
+	assert.match(
+		source,
+		/await collectUrls\([\s\S]*?const popupStatus = await openPopup\(chrome\.action,[\s\S]*?if \(popupStatus !== "failed"\)[\s\S]*?recordQuickCopyScope/,
+	);
+	assert.doesNotMatch(
+		source,
+		/popupStatus.*(?:Clipboard|navigator\.clipboard|execCommand)/i,
+	);
+});
+
 test("Quick copy defers tabScope storage until popup display", () => {
 	const source = readFileSync(
 		new URL("../src/background/service-worker.js", import.meta.url),
@@ -19,7 +35,7 @@ test("Quick copy defers tabScope storage until popup display", () => {
 	);
 	assert.match(
 		source,
-		/const popupStatus = await openPopup\(\);\s*\n\s*if \(popupStatus !== "failed"\)\s*\n\s*await recordQuickCopyScope\(tabScope\)/,
+		/const popupStatus = await openPopup\(chrome\.action,[\s\S]*?\);\s*\n\s*if \(popupStatus !== "failed"\)\s*\n\s*await recordQuickCopyScope\(tabScope\)/,
 	);
 });
 

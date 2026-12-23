@@ -8,6 +8,7 @@ import { formatUrlList, isEmptyCopyTarget, normalizeLineBreaksToLf } from "../sh
 import { normalizeAndFilterTabs } from "../shared/filter.js";
 import { sortTabs } from "../shared/sorter.js";
 import { buildCollectedMessage, buildCopiedMessage } from "../shared/messages.js";
+import { openPopup } from "./open-popup.js";
 
 /**
  * @typedef {Object} CollectedTab
@@ -201,7 +202,9 @@ async function onActionClicked(tab) {
 		data.reverseMode === true,
 		data.copyEmptyOutput !== false,
 	);
-	const popupStatus = await openPopup();
+	const popupStatus = await openPopup(chrome.action, (error) => {
+		console.warn("Could not open popup:", error);
+	});
 	if (popupStatus !== "failed")
 		await recordQuickCopyScope(tabScope);
 }
@@ -252,7 +255,9 @@ async function onCommand(command, tab) {
 		data.reverseMode === true,
 		data.copyEmptyOutput !== false,
 	);
-	const popupStatus = await openPopup();
+	const popupStatus = await openPopup(chrome.action, (error) => {
+		console.warn("Could not open popup:", error);
+	});
 	if (popupStatus !== "failed")
 		await recordQuickCopyScope(tabScope);
 }
@@ -699,40 +704,6 @@ function commandToTabScope(command) {
 	};
 	
 	return commandMap[command] || null;
-}
-
-/**
- * コマンド実行後に必要な場合のみ、ポップアップ画面を開く。
- * 動的にポップアップを割り当てて表示後、割り当てを解除することで
- * 次回以降も onClicked イベントを確実に発火させる。
- *
- * @returns {Promise<"displayed"|"already-open"|"failed">} ポップアップの表示結果。
- */
-async function openPopup() {
-	if (chrome.action.openPopup) {
-		try {
-			await chrome.action.setPopup({
-				popup: "src/popup/popup.html",
-			});
-			await chrome.action.openPopup();
-			return "displayed";
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-
-			// ポップアップが既に開いている場合はruntime通知で結果が更新される。
-			if (/Could not find an active browser window/i.test(message))
-				return "already-open";
-			else
-				console.warn("Could not open popup:", error);
-			return "failed";
-		} finally {
-			// 次回以降の onClicked を確実に発火させるための割り当て解除
-			await chrome.action.setPopup({
-				popup: "",
-			});
-		}
-	}
-	return "failed";
 }
 
 /**
