@@ -88,6 +88,6 @@ function compareNaturalUtf16(left, right) {
 		leftIndex++;
 		rightIndex++;
 	}
-
-	return compareUtf16(leftText.slice(leftIndex), rightText.slice(rightIndex));
+	
+	return compareUtf16(leftText, rightText);
 }

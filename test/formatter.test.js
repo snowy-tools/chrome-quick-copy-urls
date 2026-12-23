@@ -252,6 +252,13 @@ test("natural sort compares numeric runs numerically and uses UTF-16 text order"
 	);
 });
 
+test("natural sort compares whole strings after equal-valued digit runs", () => {
+	assert.deepEqual(
+		sortLines(["a1", "a001", "a01", "a01b", "a1c"], "natural"),
+		["a001", "a01", "a01b", "a1", "a1c"],
+	);
+});
+
 test("sortTabs sorts tab records by decoded URL values regardless of format", () => {
 	const tabs = [
 		{ title: "Third title", url: "https://example.com/10" },
