@@ -61,7 +61,8 @@ export function buildCollectedMessage(count, { blankCount = 0, filterBlankUrls =
  * @returns {string} 表示用メッセージ。
  */
 export function buildCopiedMessage(count, { blankCount = 0, filterBlankUrls = false } = {}) {
-	return `Copied ${formatUrlCount(count)}.${buildBlankUrlNote(blankCount, filterBlankUrls)}`;
+	const noun = `record${count === 1 ? "" : "s"}`;
+	return `Copied ${count} ${noun}${buildBlankUrlNote(blankCount, filterBlankUrls)}`;
 }
 
 /**
@@ -72,7 +73,7 @@ export function buildCopiedMessage(count, { blankCount = 0, filterBlankUrls = fa
  */
 export function buildCopiedLinesMessage(count) {
 	const noun = `line${count === 1 ? "" : "s"}`;
-	return `Copied ${count} ${noun}.`;
+	return `Copied ${count} ${noun}`;
 }
 
 /**
@@ -103,7 +104,8 @@ export function buildFilteredMessage(count) {
  * @returns {string} 表示用メッセージ。
  */
 export function buildFormattedMessage(count) {
-	return `Formatted for ${formatUrlCount(count)}.`;
+	const noun = `record${count === 1 ? "" : "s"}`;
+	return `Formatted ${count} ${noun}`;
 }
 
 /**

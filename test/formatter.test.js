@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { countFormattedRecords, countTextLines, formatUrlList, isEmptyCopyTarget, normalizeLineBreaksToLf } from "../src/shared/formatter.js";
 import { sortLines, sortTabs } from "../src/shared/sorter.js";
-import { buildCopiedLinesMessage, buildEditedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
+import { buildCopiedMessage, buildCopiedLinesMessage, buildEditedLinesMessage, buildFilteredMessage, buildFormattedMessage } from "../src/shared/messages.js";
 
 test("CSV and TSV escape delimiters and quotes", () => {
 	const tabs = [
@@ -289,7 +289,7 @@ test("sort modes include none without changing tab record order", () => {
 
 test("status messages distinguish filtering from formatting", () => {
 	assert.equal(buildFilteredMessage(3), "Filtered 3 URLs.");
-	assert.equal(buildFormattedMessage(3), "Formatted for 3 URLs.");
+	assert.equal(buildFormattedMessage(3), "Formatted 3 records");
 });
 
 test("formatted record counting handles structured multiline output", () => {
@@ -320,8 +320,17 @@ test("edited text uses line count in copy status", () => {
 	assert.equal(countTextLines("\r\n"), 1);
 	assert.equal(countTextLines("\r"), 1);
 	assert.equal(countTextLines("Alpha\r\nBeta\rGamma\n"), 3);
-	assert.equal(buildCopiedLinesMessage(countTextLines("")), "Copied 0 lines.");
-	assert.equal(buildCopiedLinesMessage(1), "Copied 1 line.");
-	assert.equal(buildCopiedLinesMessage(3), "Copied 3 lines.");
+	assert.equal(buildCopiedLinesMessage(countTextLines("")), "Copied 0 lines");
+	assert.equal(buildCopiedLinesMessage(1), "Copied 1 line");
+	assert.equal(buildCopiedLinesMessage(3), "Copied 3 lines");
 	assert.equal(buildEditedLinesMessage(countTextLines("\n")), "1 line");
+});
+
+test("copy and format status messages use records without trailing periods", () => {
+	assert.equal(buildCopiedMessage(0), "Copied 0 records");
+	assert.equal(buildCopiedMessage(1), "Copied 1 record");
+	assert.equal(buildCopiedMessage(3), "Copied 3 records");
+	assert.equal(buildFormattedMessage(0), "Formatted 0 records");
+	assert.equal(buildFormattedMessage(1), "Formatted 1 record");
+	assert.equal(buildFormattedMessage(3), "Formatted 3 records");
 });
