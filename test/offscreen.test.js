@@ -3,6 +3,26 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 
+test("Quick copy defers tabScope storage until popup display", () => {
+	const source = readFileSync(
+		new URL("../src/background/service-worker.js", import.meta.url),
+		"utf8",
+	);
+	
+	assert.match(
+		source,
+		/Quick copyのscopeはポップアップ表示後に記録する/,
+	);
+	assert.match(
+		source,
+		/if \(!copy\)\s*\n\s*storageUpdate\.tabScope = normalizedScope/,
+	);
+	assert.match(
+		source,
+		/const popupStatus = await openPopup\(\);\s*\n\s*if \(popupStatus !== "failed"\)\s*\n\s*await recordQuickCopyScope\(tabScope\)/,
+	);
+});
+
 test("offscreen copy uses execCommand without attempting Clipboard API", () => {
 	let clipboardApiCalls = 0;
 	let createdTextarea;

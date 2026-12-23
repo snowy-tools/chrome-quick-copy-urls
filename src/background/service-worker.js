@@ -201,7 +201,9 @@ async function onActionClicked(tab) {
 		data.reverseMode === true,
 		data.copyEmptyOutput !== false,
 	);
-	await openPopup();
+	const popupStatus = await openPopup();
+	if (popupStatus !== "failed")
+		await recordQuickCopyScope(tabScope);
 }
 
 /**
@@ -250,7 +252,9 @@ async function onCommand(command, tab) {
 		data.reverseMode === true,
 		data.copyEmptyOutput !== false,
 	);
-	await openPopup();
+	const popupStatus = await openPopup();
+	if (popupStatus !== "failed")
+		await recordQuickCopyScope(tabScope);
 }
 
 /**
@@ -343,14 +347,17 @@ async function collectUrls(tabScope, format, copy = false, targetTabId = null, f
 		if (typeof tabScope !== "string" || typeof format !== "string")
 			throw new Error("Invalid collection parameters.");
 		
-		// 次回の実行時に状態を引き継ぐため、今回使用したパラメータを記録する
-		await chrome.storage.local.set({
-			tabScope: normalizedScope,
+		// 次回の実行時に状態を引き継ぐため、今回使用したパラメータを記録する。
+		// Quick copyのscopeはポップアップ表示後に記録する。
+		const storageUpdate = {
 			format,
 			...filterSettings,
 			sortMode,
 			reverseMode,
-		});
+		};
+		if (!copy)
+			storageUpdate.tabScope = normalizedScope;
+		await chrome.storage.local.set(storageUpdate);
 		
 		let isSuccess = true;
 		let message = null;
@@ -699,7 +706,7 @@ function commandToTabScope(command) {
  * 動的にポップアップを割り当てて表示後、割り当てを解除することで
  * 次回以降も onClicked イベントを確実に発火させる。
  *
- * @returns {Promise<void>} 実行完了時に解決する Promise。
+ * @returns {Promise<"displayed"|"already-open"|"failed">} ポップアップの表示結果。
  */
 async function openPopup() {
 	if (chrome.action.openPopup) {
@@ -708,12 +715,16 @@ async function openPopup() {
 				popup: "src/popup/popup.html",
 			});
 			await chrome.action.openPopup();
+			return "displayed";
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 
 			// ポップアップが既に開いている場合はruntime通知で結果が更新される。
-			if (!/Could not find an active browser window/i.test(message))
+			if (/Could not find an active browser window/i.test(message))
+				return "already-open";
+			else
 				console.warn("Could not open popup:", error);
+			return "failed";
 		} finally {
 			// 次回以降の onClicked を確実に発火させるための割り当て解除
 			await chrome.action.setPopup({
@@ -721,6 +732,19 @@ async function openPopup() {
 			});
 		}
 	}
+	return "failed";
+}
+
+/**
+ * Quick copyで使用したscopeをポップアップ表示または更新に成功した場合だけ保存する。
+ *
+ * @param {string} tabScope Quick copyで使用したタブ収集範囲。
+ * @returns {Promise<void>} 保存完了時に解決する Promise。
+ */
+async function recordQuickCopyScope(tabScope) {
+	await chrome.storage.local.set({
+		tabScope,
+	});
 }
 
 /**
