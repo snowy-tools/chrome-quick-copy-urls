@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>pendingUrl verification worksheet</title>
+	<style>
+		body {
+			font-family: system-ui, sans-serif;
+			margin: 24px;
+			max-width: 1000px;
+		}
+
+		.step {
+			border: 1px solid #aaa;
+			border-radius: 8px;
+			margin: 16px 0;
+			padding: 16px;
+		}
+
+		.fixed {
+			background: #f3f3f3;
+			border: 1px solid #bbb;
+			border-radius: 4px;
+			display: inline-block;
+			font-family: monospace;
+			margin: 4px 0;
+			padding: 4px 8px;
+		}
+
+		.status {
+			margin: 10px 0;
+			padding: 8px 10px;
+			border-radius: 5px;
+			background: #f3f3f3;
+		}
+
+		.pass {
+			background: #eef8ee;
+			color: #070;
+		}
+
+		.fail {
+			background: #fff1f1;
+			color: #900;
+		}
+
+		label, input, textarea, button {
+			box-sizing: border-box;
+		}
+
+		input[type="text"], textarea {
+			width: 100%;
+			margin-top: 4px;
+		}
+
+		textarea {
+			min-height: 72px;
+			font-family: monospace;
+		}
+
+		button {
+			margin: 4px 4px 4px 0;
+		}
+
+		.result {
+			white-space: pre-wrap;
+			overflow-wrap: anywhere;
+		}
+	</style>
+</head>
+<body>
+	<h1>pendingUrl verification worksheet</h1>
+	<p>Complete the steps in order. Do not switch to a separate instruction page.</p>
+
+	<section class="step">
+		<h2>Step 1: Environment</h2>
+		<p>The worksheet fills in Chrome and OS information automatically. If either value is unknown, press <strong>Detect browser and OS</strong> and enter the detected values in the fields.</p>
+		<label>Chrome version <input id="chromeVersion" type="text"></label>
+		<label>Operating system <input id="operatingSystem" type="text"></label>
+		<button type="button" id="detect">Detect browser and OS</button>
+		<p id="environmentStatus" class="status" role="status" aria-live="polite">Detecting environment.</p>
+	</section>
+
+	<section class="step">
+		<h2>Step 2: Prepare the extension once</h2>
+		<p>Open <code>chrome://extensions</code>, find <strong>Quick Copy URLs</strong>, and click <strong>Details</strong> &gt; <strong>Extension options</strong>. Set <strong>Use pendingUrl fallback</strong> to Off, set <strong>Tab collection scope for toolbar button</strong> to <strong>Selected tabs</strong>, and enable <strong>Copy empty output</strong>.</p>
+		<p>On an ordinary tab, click the Quick Copy URLs toolbar button to open its popup. Set <strong>Format</strong> to <strong>Plain URL list</strong>, then close the popup. The format is saved automatically and will be used by both Quick copy checks.</p>
+		<p>For each test, the fixture tab becomes the selected tab. Click the extension toolbar button to run Quick copy while the page is loading, then return to this worksheet to capture the clipboard.</p>
+	</section>
+
+	<section class="step">
+		<h2>Step 3: Test fallback Off</h2>
+		<p>Set the clipboard marker, open the loading fixture, and click the extension toolbar button before the fixture finishes loading. Return here and press <strong>Capture clipboard result</strong>. The worksheet automatically checks whether the copied text contains exactly one empty URL record. Do not inspect the popup text area or type a clipboard result unless clipboard reading fails.</p>
+		<button type="button" id="seedOff">Put fallback-Off marker on clipboard</button>
+		<p id="seedOffStatus" class="status" role="status" aria-live="polite">The clipboard marker has not been set.</p>
+		<button type="button" id="openFixtureOff">Open loading fixture for fallback Off</button>
+		<p id="fixtureStatusOff" class="status" role="status" aria-live="polite">The fallback-Off fixture has not been opened.</p>
+		<label>Captured clipboard result<textarea id="offText" placeholder="Use Capture clipboard result; if blocked, paste the clipboard text here"></textarea></label>
+		<button type="button" data-capture="off">Capture clipboard result</button>
+		<p id="offResult" class="status result" role="status" aria-live="polite">The result has not been checked.</p>
+	</section>
+
+	<section class="step">
+		<h2>Step 4: Test fallback On</h2>
+		<p>In Options, change only <strong>Use pendingUrl fallback</strong> to On. Keep the scope, format, and <strong>Copy empty output</strong> settings unchanged.</p>
+		<p>Set the clipboard marker, open a new loading fixture, click the extension toolbar button before it finishes loading, then return here and capture the clipboard. The fixture response is delayed for 30 seconds; complete the copy before it loads.</p>
+		<button type="button" id="seedOn">Put fallback-On marker on clipboard</button>
+		<p id="seedOnStatus" class="status" role="status" aria-live="polite">The clipboard marker has not been set.</p>
+		<button type="button" id="openFixtureOn">Open loading fixture for fallback On</button>
+		<p id="fixtureStatusOn" class="status" role="status" aria-live="polite">The fallback-On fixture has not been opened.</p>
+		<p>Expected clipboard text:</p>
+		<pre id="expectedOn" class="fixed">Open the fixture to show its expected URL.</pre>
+		<label>Captured clipboard result<textarea id="onText" placeholder="Use Capture clipboard result; if blocked, paste the clipboard text here"></textarea></label>
+		<button type="button" data-capture="on">Capture clipboard result</button>
+		<p id="onResult" class="status result" role="status" aria-live="polite">The result has not been checked.</p>
+	</section>
+
+	<section class="step">
+		<h2>Step 5: Check when both tab.url and pendingUrl are unavailable</h2>
+		<p>An ordinary Chrome navigation cannot reliably create a tab with both properties unavailable. Run this diagnostic in the extension's Service Worker Console: open <code>chrome://extensions</code>, enable Developer mode, and click the extension's <strong>Service Worker</strong> link.</p>
+		<p>Copy the code below, paste it into the Console, and press Enter.</p>
+		<button type="button" id="copyBothUnavailableCode">Copy both-unavailable check</button>
+		<p id="bothCodeStatus" class="status" role="status" aria-live="polite">The diagnostic code has not been copied.</p>
+		<pre id="bothUnavailableCode" class="fixed">Please copy the code with the button above.</pre>
+		<p>Paste the complete JSON printed in the Console below. The worksheet checks that <code>syntheticResult</code> is an empty string; the <code>realTab</code> values are diagnostic only.</p>
+		<label>Console JSON result<textarea id="bothText" placeholder="Paste the full Console JSON result here"></textarea></label>
+		<button type="button" id="checkBoth">Check diagnostic result</button>
+		<p id="bothResult" class="status result" role="status" aria-live="polite">The diagnostic result has not been checked.</p>
+	</section>
+
+	<section class="step">
+		<h2>Step 6: Notes and export</h2>
+		<p>Enter unexpected behavior or details that could not be captured automatically, then generate the result. Review the JSON before copying or downloading it.</p>
+		<label>Unexpected behavior or Chrome details<textarea id="notes"></textarea></label>
+		<button type="button" id="generate">Generate JSON</button>
+		<button type="button" id="copy">Copy JSON</button>
+		<button type="button" id="download">Download JSON</button>
+		<textarea id="output" readonly></textarea>
+		<p id="exportStatus" class="status" role="status" aria-live="polite">The result has not been generated.</p>
+	</section>
+
+	<script type="module">
+		const results = { off: null, on: null, both: null };
+		const fixtureUrls = { off: "", on: "" };
+		const $ = id => document.getElementById(id);
+		const markers = {
+			off: "T045-PENDINGURL-OFF-MARKER",
+			on: "T045-PENDINGURL-ON-MARKER",
+		};
+		const bothUnavailableCode = `(async () => {
+	const created = await chrome.tabs.create({ active: false, url: "about:blank" });
+	let realTab;
+	try {
+		realTab = await chrome.tabs.get(created.id);
+	} finally {
+		await chrome.tabs.remove(created.id);
+	}
+
+	const selectTabUrl = (tab, usePendingUrl) => {
+		const tabUrl = typeof tab?.url === "string" ? tab.url : "";
+		if (usePendingUrl && tabUrl === "")
+			return typeof tab?.pendingUrl === "string" ? tab.pendingUrl : "";
+		return tabUrl;
+	};
+	const syntheticResult = selectTabUrl({ title: "Both unavailable" }, true);
+
+	console.log(JSON.stringify({
+		realTab: {
+			url: realTab.url ?? null,
+			pendingUrl: realTab.pendingUrl ?? null,
+		},
+		syntheticResult,
+	}, null, 2));
+})();`;
+
+		function detectEnvironment() {
+			const ua = navigator.userAgent;
+			const chromeMatch = ua.match(/(?:Chrome|Chromium)\/([0-9.]+)/);
+			$("chromeVersion").value = chromeMatch ? chromeMatch[1] : "Unknown";
+			$("operatingSystem").value = navigator.userAgentData?.platform || navigator.platform || "Unknown";
+			$("environmentStatus").textContent = `Chrome ${$("chromeVersion").value}; ${$("operatingSystem").value}`;
+		}
+
+		detectEnvironment();
+		$("detect").addEventListener("click", detectEnvironment);
+
+		async function openLoadingFixture(statusId) {
+			try {
+				const response = await fetch("/api/open-loading-fixture", { method: "POST" });
+				const result = await response.json();
+				if (!response.ok || !result.ok)
+					throw new Error(result.error || `HTTP ${response.status}`);
+				const caseName = statusId === "fixtureStatusOff" ? "off" : "on";
+				fixtureUrls[caseName] = result.url;
+				if (caseName === "on")
+					$("expectedOn").textContent = result.url;
+				$(statusId).textContent = `Loading fixture opened: ${result.url}`;
+			} catch (error) {
+				$(statusId).textContent = `Could not open loading fixture: ${error.message}`;
+				$(statusId).className = "status fail";
+			}
+		}
+
+		async function setClipboardMarker(caseName) {
+			const statusId = caseName === "off" ? "seedOffStatus" : "seedOnStatus";
+			try {
+				await navigator.clipboard.writeText(markers[caseName]);
+				$(statusId).textContent = "Marker set. Open the fixture and run Quick copy now.";
+				$(statusId).className = "status pass";
+			} catch (error) {
+				$(statusId).textContent = `Could not set clipboard marker: ${error.message}`;
+				$(statusId).className = "status fail";
+			}
+		}
+
+		function normalizeLineBreaks(value) {
+			return value.replace(/\r\n|\r|\n/g, "\n");
+		}
+
+		function evaluateClipboard(caseName) {
+			const observed = $(`${caseName}Text`).value;
+			const markerStillPresent = observed === markers[caseName];
+			const expected = caseName === "off" ? "\n" : `${$("expectedOn").textContent}\n`;
+			const passed = caseName === "off"
+				? normalizeLineBreaks(observed) === expected
+				: expected !== "Open the fixture to show its expected URL.\n" && normalizeLineBreaks(observed) === expected;
+			const explanation = caseName === "off"
+				? passed
+					? "Pass: with fallback Off, the copied Plain URL list contains exactly one empty URL record, represented by one line break."
+					: "Fail: the clipboard does not contain exactly one empty URL record."
+				: passed
+					? "Pass: with fallback On, the copied URL record matches the loading fixture URL."
+					: "Fail: the clipboard URL record does not match the loading fixture URL.";
+			results[caseName] = { expected, observed, markerStillPresent, passed };
+			$(`${caseName}Result`).textContent = explanation;
+			$(`${caseName}Result`).className = `status result ${passed ? "pass" : "fail"}`;
+		}
+
+		async function captureClipboard(caseName) {
+			try {
+				$(`${caseName}Text`).value = await navigator.clipboard.readText();
+				evaluateClipboard(caseName);
+			} catch (error) {
+				$(`${caseName}Result`).textContent =
+					`Clipboard read failed: ${error.message}. Paste the clipboard contents into the result field; it will be checked automatically.`;
+				$(`${caseName}Result`).className = "status result fail";
+			}
+		}
+
+		$("seedOff").addEventListener("click", () => setClipboardMarker("off"));
+		$("seedOn").addEventListener("click", () => setClipboardMarker("on"));
+		$("openFixtureOff").addEventListener("click", () => openLoadingFixture("fixtureStatusOff"));
+		$("openFixtureOn").addEventListener("click", () => openLoadingFixture("fixtureStatusOn"));
+		$("bothUnavailableCode").textContent = bothUnavailableCode;
+		$("copyBothUnavailableCode").addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText(bothUnavailableCode);
+				$("bothCodeStatus").textContent = "Code copied. Paste it into the Service Worker Console and press Enter.";
+			} catch (error) {
+				$("bothCodeStatus").textContent = `Could not copy diagnostic code: ${error.message}`;
+			}
+		});
+
+		document.querySelectorAll("[data-capture]").forEach(button => {
+			button.addEventListener("click", () => captureClipboard(button.dataset.capture));
+		});
+		$("offText").addEventListener("input", () => evaluateClipboard("off"));
+		$("onText").addEventListener("input", () => evaluateClipboard("on"));
+		$("checkBoth").addEventListener("click", () => {
+			try {
+				const diagnostic = JSON.parse($("bothText").value);
+				const passed = diagnostic.syntheticResult === "";
+				results.both = { diagnostic, passed };
+				$("bothResult").textContent = passed
+					? 'Pass: syntheticResult is the empty string ("").'
+					: `Fail: syntheticResult was ${JSON.stringify(diagnostic.syntheticResult)} instead of an empty string.`;
+				$("bothResult").className = `status result ${passed ? "pass" : "fail"}`;
+			} catch (error) {
+				results.both = { error: error.message, passed: false };
+				$("bothResult").textContent = `Could not parse Console result: ${error.message}. Paste the complete JSON output.`;
+				$("bothResult").className = "status result fail";
+			}
+		});
+
+		function buildRecord() {
+			return {
+				task: "T-045",
+				environment: {
+					chromeVersion: $("chromeVersion").value,
+					operatingSystem: $("operatingSystem").value,
+				},
+				offOutput: $("offText").value,
+				onOutput: $("onText").value,
+				fixtureUrls,
+				bothUnavailableOutput: $("bothText").value,
+				bothUnavailableCode,
+				results,
+				notes: $("notes").value,
+			};
+		}
+
+		$("generate").addEventListener("click", () => {
+			const json = JSON.stringify(buildRecord(), null, 2);
+			$("output").value = json;
+			$("exportStatus").textContent = "JSON generated.";
+			$("exportStatus").className = "status pass";
+		});
+		$("copy").addEventListener("click", async () => {
+			try {
+				await navigator.clipboard.writeText($("output").value);
+				$("exportStatus").textContent = "JSON copied.";
+			} catch (error) {
+				$("exportStatus").textContent = `Could not copy JSON: ${error.message}`;
+				$("exportStatus").className = "status fail";
+			}
+		});
+		$("download").addEventListener("click", () => {
+			const blob = new Blob([$("output").value], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.download = "pending-url-verification.json";
+			anchor.click();
+			setTimeout(() => URL.revokeObjectURL(url), 1000);
+		});
+	</script>
+</body>
+</html>

@@ -75,6 +75,7 @@ test("pendingUrl is used only for empty or undefined tab.url", () => {
 	const tabs = [
 		{ title: "Empty", url: "", pendingUrl: "https://pending.example" },
 		{ title: "Undefined", pendingUrl: "https://fallback.example" },
+		{ title: "Both unavailable" },
 		{ title: "Space", url: " ", pendingUrl: "https://ignored.example" },
 	];
 
@@ -84,7 +85,7 @@ test("pendingUrl is used only for empty or undefined tab.url", () => {
 			usePendingUrl: true,
 			preserveUrls: true,
 		}).map(tab => tab.url),
-		["https://pending.example", "https://fallback.example", " "],
+		["https://pending.example", "https://fallback.example", "", " "],
 	);
 
 	assert.deepEqual(
@@ -93,7 +94,7 @@ test("pendingUrl is used only for empty or undefined tab.url", () => {
 			usePendingUrl: false,
 			preserveUrls: true,
 		}).map(tab => tab.url),
-		["", "", " "],
+		["", "", "", " "],
 	);
 });
 

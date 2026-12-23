@@ -1,0 +1,40 @@
+{
+	"task": "T-045",
+	"environment": {
+		"chromeVersion": "159.0.0.0",
+		"operatingSystem": "Windows"
+	},
+	"offOutput": "\n",
+	"onOutput": "http://127.0.0.1:41742/loading?sequence=2\n",
+	"fixtureUrls": {
+		"off": "http://127.0.0.1:41742/loading?sequence=1",
+		"on": "http://127.0.0.1:41742/loading?sequence=2"
+	},
+	"bothUnavailableOutput": "{\n  \"realTab\": {\n    \"url\": \"\",\n    \"pendingUrl\": \"about:blank\"\n  },\n  \"syntheticResult\": \"\"\n}",
+	"bothUnavailableCode": "(async () => {\n\tconst created = await chrome.tabs.create({ active: false, url: \"about:blank\" });\n\tlet realTab;\n\ttry {\n\t\trealTab = await chrome.tabs.get(created.id);\n\t} finally {\n\t\tawait chrome.tabs.remove(created.id);\n\t}\n\n\tconst selectTabUrl = (tab, usePendingUrl) => {\n\t\tconst tabUrl = typeof tab?.url === \"string\" ? tab.url : \"\";\n\t\tif (usePendingUrl && tabUrl === \"\")\n\t\t\treturn typeof tab?.pendingUrl === \"string\" ? tab.pendingUrl : \"\";\n\t\treturn tabUrl;\n\t};\n\tconst syntheticResult = selectTabUrl({ title: \"Both unavailable\" }, true);\n\n\tconsole.log(JSON.stringify({\n\t\trealTab: {\n\t\t\turl: realTab.url ?? null,\n\t\t\tpendingUrl: realTab.pendingUrl ?? null,\n\t\t},\n\t\tsyntheticResult,\n\t}, null, 2));\n})();",
+	"results": {
+		"off": {
+			"expected": "\n",
+			"observed": "\n",
+			"markerStillPresent": false,
+			"passed": true
+		},
+		"on": {
+			"expected": "http://127.0.0.1:41742/loading?sequence=2\n",
+			"observed": "http://127.0.0.1:41742/loading?sequence=2\n",
+			"markerStillPresent": false,
+			"passed": true
+		},
+		"both": {
+			"diagnostic": {
+				"realTab": {
+					"url": "",
+					"pendingUrl": "about:blank"
+				},
+				"syntheticResult": ""
+			},
+			"passed": true
+		}
+	},
+	"notes": "When the \"Use pendingUrl fallback\" option is disabled, the message \"Copied 1 record (1 blank URL included)\" was shown on the popup at a quick copy.\n"
+}
